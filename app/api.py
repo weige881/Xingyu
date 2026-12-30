@@ -8,8 +8,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import identity, trips
+from . import assistant, geo, identity, trips
 from .core import ROOT, VERSION, Store, configuration
+from .gateway import Gateway, ServiceError
 
 
 def problem(text, status):
@@ -27,7 +28,14 @@ def create_app(directory=None, overrides=None, static=None):
         redirect_slashes=False,
     )
     app.state.db = Store(directory or env.get("XY_DATA_DIR") or ROOT / ".local", env)
+    app.state.gateway = Gateway(app.state.db)
     dist = static or ROOT / "dist"
+
+    @app.exception_handler(ServiceError)
+    async def service_error(request, exc):
+        return problem(
+            exc.reason, 429 if exc.status in ("cap", "rate") else 403 if exc.status == "disabled" else 503
+        )
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
@@ -64,7 +72,7 @@ def create_app(directory=None, overrides=None, static=None):
         response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(), camera=()"
         return response
 
-    for router in (identity.router, trips.router):
+    for router in (identity.router, trips.router, assistant.router, geo.router):
         app.include_router(router)
 
     @app.get("/api/health")
