@@ -85,6 +85,8 @@
 .map-canvas,.mapplane,.map-art,.amap-layer,.map-svg{position:absolute;display:block;left:0;top:0;user-select:none}
 .map-canvas,.mapplane,.amap-layer{inset:0;isolation:isolate}
 .map-canvas{cursor:grab;touch-action:none}
+.amap-layer{border:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.mapbox[data-loaded=true] .amap-layer{opacity:1;pointer-events:auto}
 .map-canvas:active{cursor:grabbing}
 .map-art{pointer-events:none}
 .map-label{position:absolute;font-size:11px;line-height:1;white-space:nowrap;color:#677975;text-shadow:0 0 3px white,1px 1px white,-1px -1px white;transform:translate(-50%,-50%)}

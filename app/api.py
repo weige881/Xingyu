@@ -5,7 +5,7 @@ import sqlite3
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import admin, agency, assistant, geo, identity, trips
@@ -67,7 +67,11 @@ def create_app(directory=None, overrides=None, static=None):
         if not request.url.path.startswith("/assets/") or request.url.path.endswith((".css", ".js")):
             response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
+        if request.url.path == "/_map":
+            response.headers["X-Frame-Options"] = "SAMEORIGIN"
+            response.headers["Content-Security-Policy"] = "frame-ancestors 'self'"
+        else:
+            response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(), camera=()"
         return response
@@ -81,6 +85,18 @@ def create_app(directory=None, overrides=None, static=None):
         admin.router,
     ):
         app.include_router(router)
+
+    @app.get("/_map")
+    def map_surface():
+        # 专用文档只包含地图容器。没有初始化账号、自动加载第三方 SDK 或包含凭证。
+        return HTMLResponse(
+            '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>行遇地图</title>'
+            "<style>html,body,#stage{margin:0;width:100%;height:100%;overflow:hidden}"
+            ".live-pin{background:#087e73;color:white;font:650 14px system-ui;width:27px;height:27px;"
+            "border-radius:50%;border:2px solid white;box-shadow:0 2px 7px #17464544;display:grid;"
+            "place-items:center;cursor:pointer}.live-pin.selected{background:#c76524}"
+            '</style><body><div id="stage"></div></body></html>'
+        )
 
     @app.get("/api/health")
     def status():

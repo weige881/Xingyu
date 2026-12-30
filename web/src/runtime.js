@@ -1,6 +1,6 @@
 import {emptyLibrary,storeLive} from './state.js'
 import {uid,newChat} from './dialog.js'
-import {db,addLive} from './catalog.js'
+import {db,addLive,useFixedDirectory} from './catalog.js'
 
 export const packed=Boolean(window.__XY_PACK__)||location.protocol==='file:'
 export const $=(s,el=document)=>el.querySelector(s)
@@ -46,6 +46,8 @@ export function switchMode(id,announce=true){
  }
  for(const c of toolCalls)c.abort()
  st.mode=id;st.onlineMap=false
+ useFixedDirectory(id==='demo')
+ if(id==='demo'&&st.filter.liveOnly){st.filter.liveOnly=null;st.filter.limit=12;st.active=''}
  for(const d of st.layers){
   if(d.type==='consult'){d.expired=true;d.control?.abort()}
   if(d.type==='short'&&d.controller&&d.loading){d.controller.abort();d.controller=new AbortController();d.loading=false}
@@ -140,6 +142,7 @@ export function initState(info={},keepPage=false){
  Object.assign(st,baseline(),{user:info.user||null,server:Boolean(info.channel),channel:info.channel||'',
   mode:info.mode||'local',caps:info.caps||{},strategy:info.strategy||'gentle',autoMemory:info.autoMemory??true,
   weights:info.weights||{},chats:info.chats||[],shares:info.shares||[],lib:info.library||emptyLibrary()})
+ useFixedDirectory(st.mode==='demo')
  if(!st.autoMemory&&st.lib.profile.mode==='auto')st.lib.profile.mode='confirm'
  for(const obj of [...st.chats,st.lib])addLive(obj.live)
  if(keepPage){

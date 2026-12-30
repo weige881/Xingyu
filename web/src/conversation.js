@@ -5,7 +5,7 @@ const fixedDate='2027-04-17'
 import {discreet,modelKinds,requestFor,wording} from './semantic.js'
 export function localAnswer(before,text,opts={}){
  const s=structuredClone(before)
- const m=localTurn(s,text,{profile:opts.profile,day:opts.day,strategy:st.mode==='demo'?'gentle':st.strategy,today:st.mode==='demo'?fixedDate:undefined,signal:opts.hint})
+ const m=localTurn(s,text,{profile:st.mode==='demo'?null:opts.profile,day:opts.day,strategy:st.mode==='demo'?'gentle':st.strategy,today:st.mode==='demo'?fixedDate:undefined,signal:opts.hint})
  m.env=st.mode
  return {s,m}
 }
@@ -24,14 +24,31 @@ export async function answer(before,text,opts={}){
   }
   return {s,m}
  }
- if(m.kind==='lookup'&&st.caps.amap&&!discreet(text)){
-  try{
-   const result=await api('/tools/places','POST',{city:m.city,q:m.seek||'公园'},{signal})
-   if(!result.places?.length){m.issue='本次检索暂无可用地点。';return {s,m}}
-   addLive(result.places)
-   ;({s,m}=localAnswer(before,text,opts))
-   m.origin='高德地点检索'
-  }catch(e){if(signal?.aborted)throw e;m.issue=e.message}
+ if((m.kind==='lookup'||m.kind==='compare'&&m.missing?.length)&&st.caps.amap&&!discreet(text)){
+  // 每个陌生城市至多请求一次，单次发言最多三座。拒绝联网或中止后不补发。
+  const visited=new Set(),problems=[]
+  let success=0
+  while(isOnline()&&visited.size<3){
+   const city=m.kind==='lookup'?m.city:m.kind==='compare'?m.missing?.find(c=>!visited.has(c)):null
+   if(!city||visited.has(city))break
+   visited.add(city)
+   try{
+    const result=await api('/tools/places','POST',{city,q:m.seek||'公园'},{signal})
+    if(!isOnline()||signal?.aborted)throw Object.assign(Error('已停止查找。'),{ignored:true})
+    const places=result.places?.filter(p=>p.city===city&&p.live)
+    if(!places?.length){problems.push(city+'未查到可用地点。');continue}
+    addLive(places)
+    success++
+    ;({s,m}=localAnswer(before,text,opts))
+   }catch(e){
+    if(signal?.aborted||e.ignored)throw e
+    problems.push(city+'的地点未补齐。'+e.message)
+    break
+   }
+  }
+  if(success)m.origin='高德地点检索'
+  if(visited.size===3&&(m.kind==='lookup'||m.missing?.length))problems.push('一次最多补充三座城市。可以分段安排。')
+  if(problems.length)m.issue=problems.join(' ')
   return {s,m}
  }
  if(discreet(text)||!modelKinds.has(m.kind))return {s,m}

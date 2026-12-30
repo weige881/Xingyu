@@ -5,10 +5,19 @@ export const deep=['北京','成都','上海']
 export const catalog=records.map(p=>({...p,xy:coords[p.id]}))
 export const db=new Map(catalog.map(p=>[p.id,p]))
 export const here=id=>db.get(id)
+// 查看旧路线时仍能读到保存过的站点。固定演示的新检索只使用随包数据。
+let fixed=false
+export function useFixedDirectory(value){fixed=Boolean(value)}
+export const candidates=()=>fixed?catalog:[...db.values()]
+export const hasCity=city=>candidates().some(p=>p.city===city)
+export function searchTerm(tags=[]){
+ const terms={coffee:'咖啡馆',tea:'茶馆',food:'美食街',art:'美术馆',indoor:'博物馆',street:'步行街',history:'历史建筑',water:'河畔公园',green:'公园',local:'老街',photo:'风景名胜'}
+ return terms[Object.keys(terms).find(k=>tags.includes(k))]||'公园'
+}
 export const installed=[...new Set(catalog.map(p=>p.city))]
 export const cityNames=[...new Set([...installed,...Object.keys(cities)])].sort((a,b)=>b.length-a.length)
 export const normal=s=>String(s??'').normalize('NFKC').replace(/[\s·•，。…,、-]/gu,'').toLowerCase()
-export const labels={water:'水边',green:'绿意',quiet:'清静',local:'街坊日常',easy:'省体力',sit:'能坐坐',walk:'散步',history:'人文',photo:'出片',family:'亲子',sunset:'日落',tea:'喝茶',read:'阅读',food:'美食',art:'艺术',indoor:'室内',street:'街巷',bird:'观鸟',culture:'文化',night:'夜景',run:'跑步',busy:'热闹',talk:'聊天',garden:'园林',animal:'动物',picnic:'野餐',riverbank:'河岸',flower:'赏花',stairs:'台阶'}
+export const labels={water:'水边',green:'绿意',quiet:'清静',local:'街坊日常',easy:'省体力',sit:'能坐坐',walk:'散步',history:'人文',photo:'出片',family:'亲子',sunset:'日落',tea:'喝茶',coffee:'咖啡',landmark:'城市地标',read:'阅读',food:'美食',art:'艺术',indoor:'室内',street:'街巷',bird:'观鸟',culture:'文化',night:'夜景',run:'跑步',busy:'热闹',talk:'聊天',garden:'园林',animal:'动物',picnic:'野餐',riverbank:'河岸',flower:'赏花',stairs:'台阶'}
 export const citiesMeta={
  北京:{hint:'从城墙走到河岸',cover:'kunming14',feature:'海淀 · 紫竹院水岸',ids:['bamboo','canal','library'],story:'绕过竹林，走到南长河，最后去书页里歇一会儿。'},
  成都:{hint:'让一壶茶把时间泡开',cover:'chengdu9',feature:'青羊 · 浣花溪畔',ids:['cottage','huan','sichuan'],story:'从草堂的竹篱走向溪边，最后在博物院看一件古蜀器物。'},
@@ -56,7 +65,7 @@ export function namesFor(p){
 }
 export function matchPlaces(text,city){
  const t=normal(text), groups=[]
- for(const p of db.values()){
+ for(const p of candidates()){
   if(city&&p.city!==city)continue
   for(const label of namesFor(p)){
    const a=normal(label)
@@ -78,7 +87,7 @@ export function matchPlaces(text,city){
 }
 export function searchPlaces(q='',city='',tag=''){
  const t=normal(q)
- return [...db.values()].filter(p=>(!city||p.city===city)&&(!tag||p.tags.includes(tag))&&(!t||[...namesFor(p),p.city+p.name,p.city,p.district,p.title,p.station,...p.tags.map(k=>labels[k])].some(a=>normal(a).includes(t))))
+ return candidates().filter(p=>(!city||p.city===city)&&(!tag||p.tags.includes(tag))&&(!t||[...namesFor(p),p.city+p.name,p.city,p.district,p.title,p.station,...p.tags.map(k=>labels[k])].some(a=>normal(a).includes(t))))
 }
 export const km=(a,b)=>{if(!a||!b)return null;const r=Math.PI/180,x=(b[0]-a[0])*r,y=(b[1]-a[1])*r
  return 12742*Math.asin(Math.min(1,Math.sqrt(Math.sin(y/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(x/2)**2)))}

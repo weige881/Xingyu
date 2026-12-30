@@ -7,7 +7,7 @@ import {why,span,fmt,rankPlaces} from './planner.js'
 import {currentFacts} from './dialog.js'
 import {mapPanel} from './map.js'
 
-const filterTags=['','quiet','water','green','street','history','indoor','family','photo','sunset','tea','food','art','local']
+const filterTags=['','quiet','water','green','street','history','indoor','family','photo','sunset','tea','coffee','food','art','local','landmark']
 const firstLook=['bamboo','cottage','bund','westlake','river','wide','shmuseum','yangshuo','tea','tianzifang','forestsh','xi','daci','yuyuan_sh','haitang','xiamen']
 const providerName={official:'官方资料',map:'地图信息',advisor:'Tripadvisor',trip:'Trip.com',reference:'公开条目',editorial:'编辑整理'}
 export function locationCard(p,{compact=false,facts={},distance=null,selected=false,pin=false,mini=false,force=false}={}){
@@ -207,7 +207,7 @@ Object.assign(actions,{
   const f=st.filter
   if(f.loading)return
   const key=f.searchID=crypto.randomUUID()
-  const q=f.q||({quiet:'公园',green:'公园',water:'河畔公园',tea:'茶馆',indoor:'博物馆',history:'历史建筑',street:'步行街',food:'小吃街'})[f.tag]||'公园'
+  const q=f.q||({quiet:'公园',green:'公园',water:'河畔公园',tea:'茶馆',coffee:'咖啡馆',landmark:'风景名胜',indoor:'博物馆',history:'历史建筑',street:'步行街',food:'小吃街'})[f.tag]||'公园'
   f.loading=true;f.issue='';paint()
   try{
    const {places}=await api('/tools/places','POST',{city:f.city,q})

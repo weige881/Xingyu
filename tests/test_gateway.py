@@ -189,3 +189,18 @@ def test_missing_credentials_are_never_sent(app):
     assert t.post("/api/tools/dialog", json={"text": "你好"}).status_code == 403
     with app.state.db.connect() as c:
         assert not c.execute("SELECT 1 FROM usage").fetchone()
+
+
+def test_map_frame_is_empty_until_app_chooses_online(app):
+    def handler(_request):
+        raise AssertionError("纯地图容器不应请求上游")
+
+    t = configured(app, handler)
+    f = t.get("/_map")
+    assert f.status_code == 200
+    assert f.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert f.headers["Content-Security-Policy"] == "frame-ancestors 'self'"
+    assert "script" not in f.text and "http" not in f.text
+    assert t.get("/api/bootstrap").headers["X-Frame-Options"] == "DENY"
+    assert t.get("/api/tools/weather/成都", headers={"X-XY-Channel": token()}).status_code == 409
+    assert t.post("/api/tools/jsmap").status_code == 403

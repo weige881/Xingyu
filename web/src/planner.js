@@ -1,4 +1,4 @@
-import { db,here,locate,km,labels,rail,noun } from './catalog.js'
+import { candidates,here,locate,km,labels,rail,noun } from './catalog.js'
 export const fmt=m=>Number.isFinite(m)?`${String(Math.floor(m/60)).padStart(2,'0')}:${String(Math.round(m%60)).padStart(2,'0')}`:'待定'
 export const span=m=>m>=60?Math.floor(m/60)+' 小时'+(m%60?' '+(m%60)+' 分':''):m+' 分钟'
 export const transportNames={mixed:'少走路',walking:'步行',driving:'驾车',transit:'公共交通'}
@@ -60,7 +60,7 @@ export function legOptions(a,b,firstOrigin){
 export function score(p,f={},near){
  if((f.exclude||[]).includes(p.id)||(f.city&&p.city!==f.city))return -Infinity
  if(f.blockTags?.some(t=>p.tags.includes(t)))return -Infinity
- if(f.budget!=null&&Number(f.budget)<(p.budget||0))return -Infinity
+ if(f.budget!=null&&(Number(f.budget)<(p.budget||0)||Number(f.budget)===0&&p.budget==null))return -Infinity
  const tags=[...(f.tags||[])]
  if(f.company==='亲子')tags.push('family')
  if(['长辈','父母'].includes(f.company))tags.push('easy','sit')
@@ -69,6 +69,8 @@ export function score(p,f={},near){
  if(d!=null&&f.radius&&d>Number(f.radius))return -Infinity
  let rank=[...new Set(tags)].reduce((v,t)=>v+(p.tags.includes(t)?t==='quiet'||t==='water'?5:3:0),0)
  if(tags.includes('quiet')&&p.tags.includes('busy'))rank-=8
+ for(const key of ['tea','coffee','animal','night'])if(tags.includes(key)&&p.tags.includes(key))rank+=6
+ if(p.tags.includes('excursion'))rank-=f.half||f.limitMinutes!=null&&f.limitMinutes<180?90:16
  if(f.pace==='慢慢来'&&p.tags.includes('stairs'))rank-=8
  if(f.rain&&!p.tags.includes('indoor'))rank-=10
  if(f.date&&p.tags.includes('mon')&&new Date(f.date+'T12:00:00+08:00').getUTCDay()===1)rank-=30
@@ -79,7 +81,7 @@ export function score(p,f={},near){
  return rank
 }
 export function rankPlaces(f,near,omit=[]){
- return [...db.values()].filter(p=>!omit.includes(p.id)).map(p=>[p,score(p,f,near)]).filter(x=>Number.isFinite(x[1])).sort((a,b)=>b[1]-a[1]).map(x=>x[0])
+ return candidates().filter(p=>!omit.includes(p.id)).map(p=>[p,score(p,f,near)]).filter(x=>Number.isFinite(x[1])).sort((a,b)=>b[1]-a[1]).map(x=>x[0])
 }
 export function why(p,f){
  const hits=p.tags.filter(t=>f.tags?.includes(t)).map(t=>labels[t]).filter(Boolean)
@@ -98,21 +100,33 @@ export function makePlan(f={},selected=[],options={}){
  if(f.finishBy!=null&&f.start!=null&&f.finishBy<=f.start)return {error:'最晚结束时间早于或等于首站时间。请换成同一天内更宽松的时段，或分两天来排。'}
  if(f.limitMinutes!=null&&f.limitMinutes<10)return {error:'这段时间太短，连一站也很难从容地逛完。可以至少留十分钟，或先看看照片。'}
  const days=[],used=[],issues=[]
+ // 同城多天时预先分配点名的地点，保留之后几天的指定站点。
+ const order=Array.from({length:total},(_,i)=>cs[Math.floor(i*cs.length/total)])
+ const reserved=order.map(()=>[])
+ for(const city of cs){
+  const picks=locations.filter(p=>p.city===city)
+  const indices=order.map((c,i)=>c===city?i:-1).filter(i=>i>=0)
+  for(const [j,p] of picks.entries()){
+   const index=indices[Math.floor(j*indices.length/picks.length)]
+   reserved[index].push(p)
+  }
+ }
  let credit=f.budget??null
  const isSlow=f.pace==='慢慢来'||['父母','长辈','亲子'].includes(f.company)
  for(let i=0;i<total;i++){
-  const city=cs[Math.floor(i*cs.length/total)], arrive=i>0&&days.at(-1).city!==city
+  const city=order[i], arrive=i>0&&days.at(-1).city!==city
   const prefs={...f,city,budget:credit,date:f.date?dateAdd(f.date,i):'',origin:i===0?f.origin:''}
-  const places=rankPlaces(prefs,null,used)
-  const queued=locations.filter(p=>p.city===city&&!used.includes(p.id))
+  const future=reserved.slice(i+1).flat().map(p=>p.id)
+  const places=rankPlaces(prefs,null,[...used,...future])
+  const queued=[...reserved[i]]
   const desired=options.fixed?queued.length:Math.max(queued.length,f.half||arrive?2:isSlow?(f.days?4:3):f.days?(f.pace==='多逛逛'?6:5):3)
   const count=Math.min(8,Math.max(1,desired))
   const stops=[]
   while(stops.length<count){
    const near=here(stops.at(-1)?.id)
-   const p=queued.shift()||(!options.fixed&&(near?rankPlaces({...prefs,budget:credit},near,used)[0]:places[0]))
+   const p=queued.shift()||(!options.fixed&&(near?rankPlaces({...prefs,budget:credit},near,[...used,...future])[0]:places[0]))
    if(!p||!Number.isFinite(score(p,prefs)))break
-   if(!options.fixed&&near&&km(near.xy,p.xy)>20&&stops.length>1)break
+   if(!options.fixed&&near&&!locations.includes(p)&&(km(near.xy,p.xy)>20||near.tags.includes('excursion')||p.tags.includes('excursion')))break
    if(stops.length>=3&&!queued.length&&!options.fixed&&!locations.includes(p)&&stops.reduce((m,x)=>m+x.minutes+20,0)>=370)break
    stops.push({id:p.id,minutes:(p.stay||50)+(isSlow&&!options.fixed?10:0)})
    used.push(p.id)
@@ -126,6 +140,7 @@ export function makePlan(f={},selected=[],options={}){
  if(locations.some(p=>!used.includes(p.id)))return {error:'指定地点与天数、预算或排除条件冲突，暂时没有改动路线。可减少指定站点或增加天数。'}
  const plan={title:cs.join(' · ')+' · '+(f.half&&total===1?f.half==='半天'?'半日':f.half:total+' 日')+(isSlow?'慢游':'漫游'),date:f.date||'',days,version:0,move:f.move||'mixed',budget:f.budget??null,origin:f.origin||'',company:f.company||'',pace:f.pace||'自在',finishBy:f.finishBy??null,limitMinutes:f.limitMinutes??null,notes:[],manual:false}
  if(f.half&&total===1&&days[0].stops.length>2)plan.notes.push('半日里安排了多处指定地点，请检查总时长。')
+ if(used.some(id=>here(id).tags.includes('excursion')))plan.notes.push('远郊或大型园区请单独预留往返时间。建议确认票务和末班车后再出发。')
  if(f.extra)plan.notes.push('本次还希望'+String(f.extra).slice(0,150)+'，未核实的条件请再确认。')
  for(const [i,d] of plan.days.entries()){
   const first=here(d.stops[0].id)
@@ -172,6 +187,8 @@ export function schedule(plan){
     next+=rest
    }
    const start=next,end=start+minutes
+   if(p.tags.includes('excursion')&&d.stops.length>1)warn.push('建议单独安排一天，需核对往返时间')
+   if(p.tags.includes('excursion')&&minutes<p.stay)warn.push('停留可能过短，建议单独安排')
    if(p.window&&(start<p.window[0]||end>p.window[1]))warn.push('超出建议游览时段，请核对开放时间')
    if(plan.date&&p.tags.includes('mon')&&new Date(dateAdd(plan.date,i)+'T12:00:00+08:00').getUTCDay()===1)warn.push('周一可能闭馆，先确认开放')
    if(plan.finishBy!=null&&end>plan.finishBy||plan.limitMinutes&&end-d.start>plan.limitMinutes)warn.push('超出可用时间，建议缩短或减少一站')
@@ -198,6 +215,7 @@ export function suggest(plan,action,values={},prefs={}){
  if(action==='rain'){
   let n=0,removed=0
   for(const [i,a]of next.days.entries()){
+   if(values.onlyDay&&i!==day)continue
    const before=a.stops
    const revised=[]
    const pref={...prefs,city:a.city,rain:true,date:plan.date?dateAdd(plan.date,i):'',origin:i===0?plan.origin:''}
@@ -228,7 +246,7 @@ export function suggest(plan,action,values={},prefs={}){
   if(removed)next.notes.push('为避免雨中反复换乘和错过开放时段，减少了 '+removed+' 处停留。')
   if(!n)return {error:'目前没有更多已核验的室内替代点，原计划已保留。'}
   next.title=next.title.replace(' · 雨天','')+' · 雨天'
-  next.notes=[...new Set([...next.notes,'假设降雨，优先保留室内活动。出行前核对开放及场次。'])]
+  next.notes=[...new Set([...next.notes,(values.onlyDay?'第 '+(day+1)+' 天':'')+'按雨天预留室内活动。出行前核对开放及场次。'])]
  }else if(action==='afternoon'){
   const rows=schedule(plan).days[day].rows
   d.stops=d.stops.filter((_,i)=>rows[i].start<720)
@@ -261,7 +279,7 @@ export function suggest(plan,action,values={},prefs={}){
   if(!Number.isInteger(values.time)||values.time<0||values.time>=1440)return {error:'请选择有效的首站时间。'}
   d.start=values.time
  }else if(action==='pace'){
-  d.stops.forEach(s=>{s.minutes=Math.min(240,s.minutes+15)})
+  d.stops.forEach(s=>{s.minutes=Math.min(480,s.minutes+15)})
   next.pace='慢慢来'
   if(d.stops.length>2)d.stops.pop()
  }else if(action==='transport'&&Object.hasOwn(transportNames,values.mode))next.move=values.mode

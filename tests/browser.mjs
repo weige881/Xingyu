@@ -278,6 +278,52 @@ async function accounts(){
 }
 
 
+async function national(){
+ stage='按需补充跨城资料与模式隔离'
+ const c=await makeContext()
+ const queries=[]
+ await c.route('**/api/bootstrap',async route=>{
+  const r=await route.fetch(),info=await r.json()
+  info.caps.amap=true
+  await route.fulfill({response:r,json:info})
+ })
+ await c.route('**/api/tools/places',async route=>{
+  const body=route.request().postDataJSON()
+  queries.push(body)
+  const i=['广州','深圳','合肥','三亚'].indexOf(body.city)
+  if(i<0)return route.fulfill({json:{places:[]}})
+  const [x,y]=[[113.25,23.19],[114.09,22.6],[117.3,31.7],[109.6,18.3]][i]
+  const places=Array.from({length:7},(_,n)=>({id:'live_demo_'+i+'_'+n,live:true,city:body.city,
+   name:body.city+'测试样例'+n,district:'模拟区域',title:'浏览器回归测试',detail:'仅用于模拟查询',station:'',photo:null,budget:null,
+   risk:'模拟',checked:'2026-12-31',stay:45,tags:['indoor','art','green'],xy:[x+.008*n,y],refs:[{label:'模拟',provider:'map',note:'测试',relation:'测试',url:'https://example.org/'}]}))
+  await route.fulfill({json:{places}})
+ })
+ const p=await page(c)
+ await register(p,'跨城测试',randomUUID())
+ await p.reload();await wait(p,'.hero')
+ await mode(p,'online')
+ await ask(p,'三亚和合肥，哪里更适合看展？')
+ assert.deepEqual(queries,[{city:'三亚',q:'美术馆'},{city:'合肥',q:'美术馆'}])
+ assert.match(await txt(p,'.reply-text'),/三亚测试样例.*[\s\S]*合肥测试样例/)
+ await click(p,'newchat')
+ await ask(p,'广州到深圳，玩三天')
+ assert.deepEqual(queries.slice(-2),[{city:'广州',q:'公园'},{city:'深圳',q:'公园'}])
+ await wait(p,'.plan-summary')
+ assert.match(await txt(p,'.plan-summary'),/广州测试样例[\s\S]*深圳测试样例/)
+ await p.reload();await wait(p,'.plan-summary')
+ assert.match(await txt(p,'.plan-summary'),/深圳测试样例/)
+ await mode(p,'demo')
+ await click(p,'newchat')
+ await ask(p,'三亚有什么公园？直接推荐')
+ assert.doesNotMatch(await txt(p,'.reply-text'),/测试样例/)
+ assert.equal(queries.length,4)
+ await mode(p,'online')
+ await click(p,'newchat')
+ await ask(p,'不联网，推荐合肥的公园')
+ assert.equal(queries.length,4)
+ await c.close()
+ check('P12+13+16+23','模拟两座新城市对比、跨城三天、持久化和固定演示隔离')
+}
 async function changes(){
  stage='切换账号与模式'
  const c=await makeContext(),p=await page(c)
@@ -440,6 +486,7 @@ try{
  if(is('home'))await firstScreens()
  if(is('journeys'))await journeys()
  if(is('account'))await accounts()
+ if(is('national'))await national()
  if(is('changes'))await changes()
  if(is('org'))await organizations()
  if(is('fallback'))await fallback()

@@ -38,6 +38,7 @@ SEARCH_TERMS = {
     "history": "历史建筑",
     "art": "美术馆",
     "tea": "茶馆",
+    "coffee": "咖啡馆",
     "photo": "风景名胜",
     "street": "步行街",
 }
@@ -109,6 +110,7 @@ def poi_tags(raw):
         "indoor": "博物|美术|纪念馆|图书馆|展览馆",
         "water": "湖|溪|滨水|海滨|江边|河岸|湿地|河畔",
         "tea": "茶馆|茶楼|茶社",
+        "coffee": "咖啡|coffee|Coffee",
         "food": "美食|餐饮|小吃",
         "art": "美术|艺术",
         "history": "古迹|故居|历史",
