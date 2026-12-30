@@ -92,7 +92,7 @@ dialogs.mode=()=>sheet('运行模式',`<div class="option-list">${[
  ].map(([id,i,title,text])=>{
  const disabled=id==='online'&&!st.server
  return B('choosemode',I(i,22)+'<span><b>'+title+'</b><small>'+text+(disabled?' 需要在本机完整版中开启。':'')+'</small></span>'+(st.mode===id?I('CircleCheck',19):''),'option '+(st.mode===id?'checked':''),{id},'',disabled)
- }).join('')}</div><p class="fine">联网对话会提供本轮文字、上一问的简短语境、当前城市和必要意图。地图会使用所选地点并加载高德网页组件，组件会向高德提供常规浏览器与设备信息。检索只提供地点和问题类别。切换模式不会重发之前的对话。文旅机构每次都要单独确认。</p>`,'','Globe2')
+ }).join('')}</div><p class="fine">联网对话会提供本轮文字、上一轮联网回复的简短语境、当前城市和必要意图。地图会使用所选地点并加载高德网页组件，组件会向高德提供常规浏览器与设备信息。检索只提供地点和问题类别。切换模式不会重发之前的对话。文旅机构每次都要单独确认。</p>`,'','Globe2')
 actions.choosemode=async({id})=>{
  if(st.mode===id){close();return}
  if(st.server)await api('/mode','PUT',{mode:id})

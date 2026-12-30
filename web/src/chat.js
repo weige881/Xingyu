@@ -29,6 +29,7 @@ function authorLine(m){
  if(m.env==='demo')detail=(detail?detail+' · ':'')+'固定演示'
  else if(!detail&&m.engine)detail=m.engine.fallback?'智谱备用 · 联网理解':'联网理解'
  else if(!detail&&m.env==='local')detail='本地'
+ else if(!detail&&m.env==='online')detail='本地资料'
  return `<div class="author">${badge()}<b>小遇</b>${detail?'<small>'+esc(detail)+'</small>':''}</div>`
 }
 function photoAnswer(m){

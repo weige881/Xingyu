@@ -2,18 +2,7 @@ import {st,api,isOnline} from './runtime.js'
 import {localTurn,newChat,addTurn,explicitListen,planWanted} from './dialog.js'
 import {addLive,matchPlaces,here} from './catalog.js'
 const fixedDate='2027-04-17'
-const discreet=/身份证|家庭住址|手机号|我家在|住址|密码|密钥|宿舍楼|不联网|不[要许]外发|仅本地|不用[大模]|先别问|不要代问|不用转交|保留原|不改了|^\s*(停|算了|就这样|不看了|停止|谢谢|结束|不聊了|不用了|不去了|好了|不说)[了。！\s]*$/
-const inspectOnly=new Set(['agency','photo','notice','proposal','evidence','clarify','travel','lookup','preference'])
-const questions={origin:/附近|哪里|从哪|出发|地标|街道/,city:/城市|哪座城|哪儿|哪里/,group:/和谁|一起|自己|一个人|同行/,time:/多久|时间|半天|一天/,pace:/坐|走|慢|歇|散步/,mood:/画面|心情|想|希望|希望|愿意/,scene:/景色|喜欢|想|什么样/,radius:/近|远|坐几站|路程/}
-function natural(m,s,hint,t){
- const r=hint.reply
- if(!r||r.length>132||/[<>*]|https?|[0-9]{2}[:点]|元[每。]|实时|当前客流|目前人|开放时间|建议你去|推荐你|线路|攻略|行程已|规划好/.test(r))return
- if(matchPlaces(r).some(g=>g.places.some(p=>!t.includes(p.name))))return
- const n=(r.match(/[？?]/g)||[]).length
- if(n>1||/您需要|有什么可以帮|作为.*AI/.test(r))return
- if(m.kind==='listen'&&hint.action==='listen'&&!/预算|日期|出行|旅[行游]|目的地|地理位置|去哪儿|出发|城市|地点|景点|位置|同行人|有几个人|要不要去/.test(r)&&(!explicitListen(t)||!n))m.reply=r
- else if(m.kind==='ask'&&n===1&&questions[s.waiting]?.test(r)&&!/(预算|住址|[几多]人|详细地址)/.test(r)&&!(s.declined.includes('origin')&&/附近|地铁|出发|位置|地标/.test(r)))m.reply=r
-}
+import {discreet,modelKinds,requestFor,wording} from './semantic.js'
 export function localAnswer(before,text,opts={}){
  const s=structuredClone(before)
  const m=localTurn(s,text,{profile:opts.profile,day:opts.day,strategy:st.mode==='demo'?'gentle':st.strategy,today:st.mode==='demo'?fixedDate:undefined,signal:opts.hint})
@@ -25,7 +14,7 @@ export async function answer(before,text,opts={}){
  const signal=opts.signal
  if(!isOnline())return {s,m}
  if(m.kind==='weather'){
-  if(st.caps.amap&&!discreet.test(text)){
+  if(st.caps.amap&&!discreet(text)){
    try{
     const result=await api('/tools/weather/'+encodeURIComponent(m.city),'GET',undefined,{signal})
     const d=result.days.find(d=>d.date===m.when)
@@ -35,7 +24,7 @@ export async function answer(before,text,opts={}){
   }
   return {s,m}
  }
- if(m.kind==='lookup'&&st.caps.amap&&!discreet.test(text)){
+ if(m.kind==='lookup'&&st.caps.amap&&!discreet(text)){
   try{
    const result=await api('/tools/places','POST',{city:m.city,q:m.seek||'公园'},{signal})
    if(!result.places?.length){m.issue='本次检索暂无可用地点。';return {s,m}}
@@ -45,9 +34,12 @@ export async function answer(before,text,opts={}){
   }catch(e){if(signal?.aborted)throw e;m.issue=e.message}
   return {s,m}
  }
- if(discreet.test(text)||inspectOnly.has(m.kind)||!(st.caps.bupt||st.caps.glm))return {s,m}
- const previous=before.waiting&&!opts.short?before.turns.at(-1)?.reply?.slice(-150):''
- const data={text,kind:m.kind,city:before.facts.city||'',question:m.kind==='ask'?m.reply:'',previous:previous||'',hasPlan:!!before.plan,asked:before.asked.length,declines:before.declined.slice(0,18)}
+ if(discreet(text)||!modelKinds.has(m.kind))return {s,m}
+ if(!(st.caps.bupt||st.caps.glm)){
+  m.issue='本次使用本地资料，当前没有已启用的联网模型。'
+  return {s,m}
+ }
+ const data=requestFor(before,text,m,opts)
  try{
   const hint=await api('/tools/dialog','POST',data,{signal,timeout:30000})
   // 模型可补充语义或措辞，无权单独创建计划、提案、授权和记忆。
@@ -58,7 +50,7 @@ export async function answer(before,text,opts={}){
     s=next.s;m=next.m
    }
   }
-  natural(m,s,hint,text)
+  m.reply=wording(m,s,hint,text)||m.reply
   m.engine={provider:hint.provider,model:hint.model,action:hint.action,fallback:hint.fallback}
  }catch(e){
   if(signal?.aborted||e.ignored)throw e

@@ -302,7 +302,7 @@ export function localTurn(s,raw,options={}){
   }
  }
  if(rating&&focus)return finish({kind:'evidence',reply:focus.surrounding?'这里只能查到周边地点的资料，不能拿来给这段河岸打分。':focus.scores?.scores?.length?'这是不同平台在采集时的评分。样本量和统计范围不同，建议分开看。':'还没有这处地点可核实的独立评分。我把已有的资料列在下面。',ids:[focus.id]})
- if(focus&&detailQuery&&!explicit&&!wantsPhoto&&!/推荐|换一批|再来|其他|附近有什么/.test(t)){
+ if(focus&&detailQuery&&!explicit&&!wantsPhoto&&!/推荐|换一批|再来|其他|附近有什么|想找|帮我找|挑个|给我[一两]个|别的|换个/.test(t)){
   const p=focus
   let reply=p.detail+' '+p.risk
   if(/安静|拥挤|人[多少]|人流/.test(t))reply=(p.tags.includes('quiet')?'按已有资料，这里适合找个角落安静一会儿。':'我不确定这里能不能满足你对安静的期待。')+p.risk+' 目前没有实时客流。'
