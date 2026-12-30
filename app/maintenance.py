@@ -52,6 +52,20 @@ EXTRA = (
     "docs/验收/人工测试.csv",
     "docs/验收/对话盲评.html",
     "docs/验收/地点核验.csv",
+    "docs/验收/策略/筛选记录.md",
+    *(
+        f"docs/验收/策略/{name}.json"
+        for name in (
+            "first",
+            "second",
+            "third",
+            "fourth",
+            "online",
+            "holdout",
+            "holdout-retest",
+            "unseen",
+        )
+    ),
 )
 PUBLIC = [
     "launcher.py",

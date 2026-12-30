@@ -204,3 +204,25 @@ def test_map_frame_is_empty_until_app_chooses_online(app):
     assert t.get("/api/bootstrap").headers["X-Frame-Options"] == "DENY"
     assert t.get("/api/tools/weather/成都", headers={"X-XY-Channel": token()}).status_code == 409
     assert t.post("/api/tools/jsmap").status_code == 403
+
+
+def test_full_map_batches_and_cache(app):
+    from app.core import CATALOG, GEO
+
+    sizes = []
+
+    def handler(req):
+        points = req.url.params["locations"].split("|")
+        sizes.append(len(points))
+        assert len(points) <= 20
+        return httpx.Response(200, json={"status": "1", "locations": ";".join(points)})
+
+    t = configured(app, handler)
+    turn_online(t)
+    ids = list(CATALOG)[:40]
+    for order in [ids, ids[::-1]]:
+        body = {"points": [{"id": k} for k in order]}
+        result = t.post("/api/tools/points", json=body)
+        assert result.status_code == 200
+        assert result.json()["points"] == [[round(c, 6) for c in GEO[k]] for k in order]
+    assert sizes == [20, 20]

@@ -84,6 +84,8 @@ def transition(old, chat, action):
         proposal = old.get("proposal")
         if not proposal or proposal["base"] != prev["version"] or chat.proposal:
             conflict()
+        if proposal.get("expires", 0) <= now():
+            fail("这份预览已过期，请按最新行程重新预览。", 409)
         expected = {**Plan.model_validate(proposal["plan"]).model_dump(), "version": prev["version"] + 1}
         if expected != new:
             conflict()
@@ -117,6 +119,12 @@ def save_chat(ident: ID, body: Write, request: Request):
                 fail("已保存 80 个会话，先清理不用的会话吧。")
         old = json.loads(record["data"]) if record else {}
         transition(old, chat, body.action)
+        if chat.proposal:
+            prior = old.get("proposal") or {}
+            if prior.get("id") == chat.proposal.id:
+                chat.proposal.expires = prior.get("expires", 0)
+            else:
+                chat.proposal.expires = now() + 1800
         if body.action == "feedback":
             # 只按策略和赞踩汇总，不存储行为日志。演示环境不计入反馈。
             if not record or [m["id"] for m in chat.turns] != [m["id"] for m in old["turns"]]:

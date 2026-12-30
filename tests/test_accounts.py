@@ -150,3 +150,30 @@ def test_valid_preview_and_feedback(app):
     with app.state.db.connect() as c:
         rows = c.execute("SELECT kind,total FROM metrics").fetchall()
         assert dict(rows) == {"turn": 2, "up": 1, "down": 0}
+
+
+def test_expired_preview_keeps_edited_plan(app, monkeypatch):
+    from app import trips
+
+    t = client(app)
+    signup(t, "预览时效检查")
+    v = chat()
+    v["plan"] = plan()
+    url = "/api/chats/" + v["id"]
+
+    def save(action="turn"):
+        return t.put(url, json={"action": action, "chat": v, "op": token()})
+
+    assert save().status_code == 200
+    v["rev"] = 1
+    alt = copy.deepcopy(v["plan"])
+    alt["days"][0]["stops"].reverse()
+    v["proposal"] = {"plan": alt, "id": token(), "base": 1, "expires": trips.now() + 60000}
+    assert save().status_code == 200
+    stored = t.get("/api/bootstrap").json()["chats"][0]
+    assert stored["proposal"]["expires"] <= trips.now() + 1800
+    future = trips.now() + 1801
+    monkeypatch.setattr(trips, "now", lambda: future)
+    v.update(rev=2, proposal=None, plan={**alt, "version": 2})
+    assert save("accept").status_code == 409
+    assert t.get("/api/bootstrap").json()["chats"][0]["plan"] == stored["plan"]

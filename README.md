@@ -10,6 +10,12 @@
 
 默认仅访问本机。右上角可切换本地、联网、演示。固定演示使用样例日期和模拟机构。联网模型、天气、路线等只在配置完整且允许时调用，启动不探测外部服务。没有真实机构的雇佣或合作关系。本机分享链接仅在访问同一服务时有效。详见[使用说明](使用说明.txt)。
 
+## 人工验收
+
+[打开逐项清单](docs/验收/人工测试.html) · [空白 CSV](docs/验收/人工测试.csv) · [地点核验表](docs/验收/地点核验.csv) · [八组匿名盲评](docs/验收/对话盲评.html) · [对话策略的筛选与局限](docs/验收/策略/筛选记录.md)
+
+双击 HTML 即可开始。清单保留 332 个原编号，另有 58 项新检查。桌面、手机结果分开保存，7 条仅适用于旧版的对照不计入进度。测试时只使用合成输入和单独的测试身份。自动检查不会代填人工结论。清单可备份进度至 JSON，管理端的策略评估页可在浏览器内汇总自愿交回的匿名盲评 JSON。
+
 ## 开发与验证
 
 开发环境使用 Python 3.13、uv、Node.js 24 和 pnpm。须在项目根目录执行。源代码首次安装需要联网或本机依赖缓存。Windows 可直接用 `run.cmd` 尝试安装缺少的环境和启动。命令行示例如下。
@@ -29,6 +35,9 @@ uv run --frozen python scripts/check_data.py
 uv run --frozen ruff check app scripts tests launcher.py
 uv run --frozen pytest -q
 node --test tests/*.test.mjs
+node scripts/blind.mjs
+uv run --frozen python scripts/checklist.py
+node tests/tools.mjs
 node tests/browser.mjs
 uv run --frozen python scripts/package.py --check
 ```

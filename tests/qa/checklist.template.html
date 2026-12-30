@@ -1,0 +1,167 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none';base-uri 'none';form-action 'none'">
+<title>行遇 · 人工全量测试</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183533;background:#f5f8f6;font:15px/1.65 "Microsoft YaHei",sans-serif;--green:#006f63;--line:#d7e3dd}header{background:#123d3c;color:#fff;padding:32px 0 29px}main,.measure{margin:auto;max-width:1160px;width:92%}.row,nav,.flags{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.tiny{font-size:12px;letter-spacing:.04em;opacity:.86}h1,h2,p{margin:0}h1{font:700 clamp(25px,4vw,35px)/1.5 "Songti SC","SimSun",serif;letter-spacing:.04em}header p{color:#cdeae5}button,select,input,textarea,label.file{color:inherit;background:white;font:inherit;border:1px solid var(--line);padding:8px 11px;border-radius:9px;min-height:41px;min-width:0;max-width:100%}select{cursor:pointer}button,label.file{cursor:pointer;line-height:1.4;font-size:14px;color:#15594f;font-weight:600;display:inline-flex;align-items:center;justify-content:center}button[disabled]{opacity:.48;cursor:default}button:hover:not(:disabled),label.file:hover{border-color:#008672}button.chosen,button.primary{color:white;background:var(--green);border-color:var(--green)}a{color:var(--green);text-underline-offset:3px;text-decoration-thickness:1px}button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visible,label.file:focus-within{outline:3px solid #e49936;outline-offset:3px}
+h2{font-size:18px;line-height:1.55}.sub{font-size:13px;color:#526c67}.progress{margin:22px 0 14px;display:grid;grid-template-columns:minmax(160px,1fr) auto;align-items:center;gap:7px 20px}progress{accent-color:#007867;width:100%;height:12px;grid-column:1/-1}
+details.help{background:#e8f1ed;border-radius:12px;padding:12px 16px;margin:9px 0 17px;font-size:14px}summary{font-weight:600;color:#005d54;cursor:pointer}details p{margin-top:7px}.tools{padding:17px;border:1px solid var(--line);background:white;border-radius:14px}.search{flex:1;min-width:205px}.tools .row+.row{margin-top:10px}.cap{margin:19px 0 12px}.flags span{font-size:12px;color:#496963}.flags b{font-size:13px;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#00665c;background:#e5f4ef;padding:2px 7px;border-radius:5px}
+article{border-radius:14px;border:1px solid var(--line);background:white;margin-bottom:12px;padding:18px 22px;scroll-margin-top:12px;overflow-wrap:anywhere}article.legacy{background:#f0f3f2}article.fail{border-left:4px solid #ae4f21}article.ok{border-left:4px solid #038471}article h2{margin-top:5px}.instructions{display:grid;grid-template-columns:1fr 1fr;gap:10px 28px;margin:10px 0 15px}article h3{margin:0 0 3px;color:#55726e;font-size:13px;font-weight:500}article p{line-height:1.72}article .fill{padding-top:12px;border-top:1px solid #edf1ee;gap:8px}.fill select{padding:6px 8px;font-size:14px}.fill .real{min-width:120px;flex:1}.fill .real,.fill .evidence{font-size:14px}.evidence{width:155px}.device{margin-left:auto}.verdict{font-weight:600}.ok .verdict{color:#006952}.fail .verdict{color:#a34318}.memo{width:100%;min-height:70px;margin:7px 0 0;display:block;font-size:14px;resize:vertical}.remark{margin-top:10px;font-size:13px}.time{font-size:12px;color:#657a78;text-align:right;min-height:17px}.status{min-height:20px;color:#23685e;margin-top:8px;font-size:13px}.clear{color:#965032}footer{margin-top:24px;padding:25px 0 55px;border-top:1px solid var(--line)}footer p{font-size:13px;color:#546c66}#list:empty:after{content:"没有符合条件的项目。可以清除筛选再找。";display:block;padding:30px;text-align:center}nav{justify-content:center;margin:20px 0}
+@media(max-width:760px){.instructions{grid-template-columns:1fr}.tools select{flex:1 0 42%;max-width:100%;width:46%}.search{min-width:100%}.tools{padding:12px}.progress{grid-template-columns:1fr}.device{margin:0}.fill .evidence,.fill .real{width:100%;flex:auto}.fill select{flex:1;max-width:100%}article{padding:14px}header{padding:22px 0}.tiny{font-size:11px}header .row{margin-top:8px}body{font-size:14px}.flags{gap:6px}section{min-width:0}h2{font-size:17px}.cap{margin-top:13px}button,select,input,textarea{font-size:16px}}
+@media print{header{background:#fff;color:#001d1b;padding:0}header p{color:#333}nav,button,.help,.tools,footer,.file,progress,.status{display:none!important}body{background:white}article{break-inside:avoid}main,.measure{width:100%}}
+</style>
+<header><div class="measure row between"><div><div class="tiny" id="edition"></div><h1>行遇 · 人工全量测试</h1><p id="intro"></p></div><div class="row"><button id="saveJSON">备份进度</button><label class="file">导入进度<input type="file" id="load" accept=".json,application/json" hidden></label><button id="csv" class="primary">导出全部 CSV</button></div></div></header>
+<main>
+<section class="progress"><div><h2 id="score"></h2><p id="overview" class="sub"></p></div><div class="row device" id="device" aria-label="选择记录设备"></div><progress id="bar" aria-label="通过进度"></progress></section>
+<details class="help"><summary>开始前看这里　·　环境、判定和记录方法</summary>
+<p>建议先选 A 组走一遍，再按 P0、未通过和待复测筛选。一般从新会话开始，标有箭头的输入按顺序分开发。需要已有路线时，先用“北京玩一天”。F 组可结合<a href="地点核验.csv" download>地点核验表</a>逐项核对。M 组与 Q04 使用<a href="对话盲评.html" target="_blank" rel="noreferrer">匿名盲评页</a>。</p>
+<p>桌面和手机的结论独立。选好实际环境，写下设备、现象和证据编号。受阻说明原因，不适用写明差异。最多保留一个当前结果，复测前先下载一次备份。只有“通过”和“复测通过”计入通过数。旧版独有项保留作对照，不计入新版进度。</p>
+<p>本地访客无须登录。机构与管理员用隔离的测试账号。故障、开关和还原只在临时副本执行。共用电脑请只填虚构数据和脱敏证据编号。不要记录账号、凭证、真实位置或他人的聊天正文。手机模拟与真机分别在设备栏写明。</p>
+<p>本页离线可用，不上传结果。备份进度保存两端全部记录，导入按编号和设备合并，冲突保留时间较新的记录。移动文件、换电脑、使用无痕窗口或清空浏览器数据前请备份。清单版本不同请先核对 CSV。</p></details>
+<section class="tools" aria-label="筛选">
+<div class="row"><input id="query" type="search" class="search" placeholder="找编号、操作、关键词或备注" aria-label="搜索项目"><select id="group" aria-label="按组"></select><select id="severity" aria-label="按优先级"></select><select id="verdict" aria-label="按判定"></select></div>
+<div class="row"><select id="scope" aria-label="按范围"></select><select id="env" aria-label="按建议环境"></select><select id="type" aria-label="按迁移类型"></select><button id="reset">清除筛选</button><button id="pending">继续未测</button><button id="issues">只看问题</button></div>
+</section>
+<div id="notice" class="status" role="status"></div>
+<div id="cap" class="row between cap"><strong id="selection"></strong><span class="sub" id="location"></span></div>
+<section id="list" aria-label="测试项目"></section><nav><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button><button id="back">回到筛选</button></nav>
+<footer class="row between"><p>保存的是此浏览器中的测试进度。与网站的账号、聊天、收藏和匿名盲评互相独立。</p><button class="clear" id="erase">清除此处的测试记录</button></footer></main>
+<script>
+'use strict'
+const pack=/*CASE_DATA*/null
+const {cases,version,data,hash,names,devices,states,headers,fields}=pack
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const legacy=row=>row[1]==='仅旧版适用'
+const active=cases.filter(r=>!legacy(r)),index=new Map(cases.map(c=>[c[0],c]))
+const prefix='xy-review-'+version+'-'+hash+'-'+data,format='xingyu-qa-1',perPage=12
+const envs=['本地','联网实测','本机模拟','固定演示','离线单文件','真机','其他']
+const defaultEnv=row=>({'本机模拟':'本机模拟','联网实测':'联网实测','联网核对':'联网实测','离线单文件':'离线单文件','真机检查':'真机'}[row[4]]||'本地')
+const marker=(device,code)=>device+':'+code
+let device=devices[0],page=0,rows=cases,memory=Object.create(null),persist=true
+const notice=s=>$('notice').textContent=s
+const empty=row=>[legacy(row)?'不适用':'未测',defaultEnv(row),'','','','']
+const entry=(code,d=device)=>memory[marker(d,code)]||empty(index.get(code))
+const value=(row,d=device)=>entry(row[0],d)[0]
+const fails=v=>['未通过','受阻','待复测'].includes(v)
+const passes=v=>['通过','复测通过'].includes(v)
+const options=(values,chosen='')=>values.map(v=>{
+ const [val,name]=Array.isArray(v)?v:[v,v]
+ return '<option value="'+esc(val)+'"'+(val===chosen?' selected':'')+'>'+esc(name)+'</option>'
+}).join('')
+function parse(obj){
+ if(!obj||obj.format!==format||obj.hash!==hash||obj.version!==version||obj.data!==data||!obj.records||typeof obj.records!=='object')throw Error('版本或格式不兼容，原进度未变。')
+ const valid=Object.create(null)
+ for(const [k,v] of Object.entries(obj.records)){
+  const [d,code]=k.split(':')
+  if(!devices.includes(d)||!index.has(code)||marker(d,code)!==k||!Array.isArray(v)||v.length!==6||v.some(x=>typeof x!=='string'||x.length>1200)||!states.includes(v[0])||!envs.includes(v[1])||!Number.isFinite(Date.parse(v[5])))throw Error('有无效的设备、编号或结果。原进度未变。')
+  valid[k]=v
+ }
+ return valid
+}
+const snapshot=()=>({format,version,data,hash,records:memory})
+function store(){
+ try{if(persist)localStorage.setItem(prefix,JSON.stringify(snapshot()))}
+ catch{persist=false}
+ if(!persist)notice('浏览器不允许本地保存。关闭前请点击「备份进度」。')
+}
+try{const saved=localStorage.getItem(prefix)
+ if(saved)memory=parse(JSON.parse(saved))
+ notice('进度只存于当前浏览器。换设备前请备份进度。')
+}catch{persist=false;store()}
+$('edition').textContent='WHERE TO TRAVEL　/　V'+version+'　·　'+data
+$('intro').textContent='保留 332 个旧编号，另增 '+cases.filter(r=>r[1]==='新增').length+' 项专项检查。'
+const allSelectors=['group','severity','verdict','env','scope','type']
+function opt(id,title,items){$(id).innerHTML=options([['',title],...items])}
+const distinct=n=>[...new Set(cases.map(c=>c[n]))]
+opt('group','全部分组',Object.entries(names).map(([k,v])=>[k,k+' · '+v]))
+opt('severity','全部优先级',['P0','P1','P2'])
+opt('verdict','全部结果',[['问题','需跟进'],...states])
+opt('scope','全部范围',distinct(2).sort())
+opt('env','全部建议环境',distinct(4))
+opt('type','全部迁移类型',distinct(1))
+function stats(){
+ const n=active.length,ok=active.filter(r=>passes(value(r))).length,wait=active.filter(r=>value(r)==='未测').length,fail=active.filter(r=>fails(value(r))).length
+ $('bar').max=n;$('bar').value=ok
+ $('score').textContent=device+'通过 '+ok+' / '+n+' 项'
+ $('overview').textContent='未测 '+wait+'　需跟进 '+fail+'　不适用 '+(n-ok-wait-fail)+'　旧版对照 '+(cases.length-n)
+ $('device').innerHTML=devices.map(d=>'<button data-device="'+d+'" aria-pressed="'+(device===d)+'" class="'+(device===d?'chosen':'')+'">'+d+'记录</button>').join('')
+}
+function filter(){
+ const [g,p,v,e,s,t]=allSelectors.map(id=>$(id).value),q=$('query').value.trim().toLowerCase()
+ rows=cases.filter(r=>(!g||r[0][0]===g)&&(!p||r[3]===p)&&(!e||r[4]===e)&&(!s||r[2]===s)&&(!t||r[1]===t)&&(!v||(v==='问题'?fails(value(r)):value(r)===v))&&(!q||[...r,...entry(r[0])].join(' ').toLowerCase().includes(q)))
+ page=0;draw()
+}
+function style(state){return passes(state)?'ok':fails(state)?'fail':''}
+const date=d=>d?new Date(d).toLocaleString('zh-CN',{hour12:false}):''
+function card(r){
+ const [code,migration,scope,priority,environment,title,act,expect]=r
+ const [state,env,model,note,proof,time]=entry(code)
+ const css=legacy(r)?'legacy':style(state)
+ return '<article id="'+code+'" class="'+css+'"><div class="flags"><b>'+code+'</b><span>'+priority+'</span><span>'+scope+'</span><span>'+esc(environment)+'</span><span>'+migration+'</span></div>'+
+ '<h2>'+esc(title)+'</h2><div class="instructions"><section><h3>操作与输入</h3><p>'+esc(act)+'</p></section><section><h3>期望结果</h3><p>'+esc(expect)+'</p></section></div>'+
+ (legacy(r)?'<div class="sub">旧版对照项。新版不计入通过数。</div>':'<div class="row fill"><select data-col="0" class="verdict" aria-label="'+code+' 结果">'+options(states,state)+'</select>'+
+ '<select data-col="1" aria-label="'+code+' 实际环境">'+options(envs,env)+'</select><input class="real" data-col="2" autocomplete="off" aria-label="'+code+' 设备与浏览器" maxlength="80" placeholder="'+device+'设备与浏览器" value="'+esc(model)+'">'+
+ '<input class="evidence" data-col="4" autocomplete="off" aria-label="'+code+' 证据编号" maxlength="120" placeholder="证据编号" value="'+esc(proof)+'"></div>'+
+ '<details class="remark" '+(note||fails(state)?'open':'')+'><summary>记录实际表现与复测经过</summary><textarea autocomplete="off" data-col="3" aria-label="'+code+' 实际表现" maxlength="1200" placeholder="写下观察到的差异、原因与复测经过。避免账号或私人信息。">'+esc(note)+'</textarea></details><div class="time">'+esc(date(time))+'</div>')+'</article>'
+}
+function draw(){
+ const count=Math.max(1,Math.ceil(rows.length/perPage));page=Math.max(0,Math.min(page,count-1))
+ const from=page*perPage,part=rows.slice(from,from+perPage)
+ $('list').innerHTML=part.map(card).join('')
+ $('selection').textContent='筛出 '+rows.length+' 项'
+ $('location').textContent=part.length?'当前 '+part[0][0]+' 至 '+part.at(-1)[0]+'　·　每页 '+perPage+' 项':''
+ $('page').textContent=(page+1)+' / '+count
+ $('prev').disabled=page===0;$('next').disabled=page>=count-1
+ stats()
+}
+$('list').addEventListener('input',e=>{
+ const node=e.target,cell=node.closest('article')
+ if(!cell||!node.hasAttribute('data-col')||!index.has(cell.id))return
+ const line=entry(cell.id).slice()
+ line[Number(node.dataset.col)]=node.value;line[5]=new Date().toISOString()
+ memory[marker(device,cell.id)]=line;cell.className=style(line[0])
+ if(fails(line[0]))cell.querySelector('details').open=true
+ cell.querySelector('.time').textContent=date(line[5])
+ store();stats()
+ if($('verdict').value&&persist)notice('已保存。为方便补充备注，当前列表在下次筛选时更新。')
+})
+$('device').onclick=e=>{const v=e.target.dataset.device;if(devices.includes(v)){device=v;filter()}}
+allSelectors.forEach(k=>$(k).onchange=filter);$('query').oninput=filter
+$('reset').onclick=()=>{allSelectors.forEach(k=>$(k).value='');$('query').value='';filter()}
+$('pending').onclick=()=>{$('verdict').value='未测';filter()}
+$('issues').onclick=()=>{$('verdict').value='问题';filter()}
+$('back').onclick=()=>scrollTo(0,0)
+function turn(delta){page+=delta;draw();$('cap').scrollIntoView()}
+$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1)
+function saveAs(text,type,extension){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}))
+ a.href=url;a.download='行遇-人工测试-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.'+extension
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)
+}
+$('saveJSON').onclick=()=>saveAs(JSON.stringify(snapshot(),null,2),'application/json','json')
+function quote(str){const s=String(str);return '"'+(/^\s*[=+\-@]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"'}
+$('csv').onclick=()=>{
+ const csv=[['版本','资料版本',...headers,...devices.flatMap(d=>fields.map(h=>d+' · '+h))],...cases.map(r=>[version,data,...r,...devices.flatMap(d=>memory[marker(d,r[0])]||[legacy(r)?'不适用':'未测','','','','',''])])]
+ saveAs('\ufeff'+csv.map(row=>row.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8','csv')
+}
+$('load').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ try{
+  if(file.size>8000000)throw Error('请导入本清单备份的 JSON 文件。')
+  const input=parse(JSON.parse(await file.text()))
+  let changed=0
+  for(const [k,v] of Object.entries(input)){
+   if(!memory[k]||Date.parse(v[5])>Date.parse(memory[k][5])){memory[k]=v;changed++}
+  }
+  notice('导入 '+changed+' 条新记录。较早的同项结果已跳过。');store();filter()
+ }catch(err){notice(err instanceof SyntaxError?'文件不是有效的 JSON。原进度未变。':err.message)}
+ e.target.value=''
+}
+$('erase').onclick=()=>{
+ if(!confirm('只清除此浏览器里桌面与手机两份验收记录。请先下载备份。确认清除？'))return
+ memory=Object.create(null)
+ try{localStorage.removeItem(prefix)}catch{}
+ notice('本页的测试记录已清除。');filter()
+}
+filter()
+</script></html>

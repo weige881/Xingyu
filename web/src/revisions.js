@@ -1,6 +1,6 @@
 /** 按原始站号解释修改。整组验证成功后才交给预览层。 */
 import {matchPlaces,here,findCities} from './catalog.js'
-import {rankPlaces} from './planner.js'
+import {rankPlaces,schedule,dateAdd} from './planner.js'
 import {cn} from './when.js'
 
 const ordinal=/(?:第([一二两三四五六七八九十\d]{1,2})站|最后一站|首站|末站)/g
@@ -71,4 +71,39 @@ export function reviseStops(plan,text,currentDay,facts){
   if(d.rides)d.rides=d.rides.filter(r=>d.stops.some((p,j)=>j>0&&d.stops[j-1].id===r.from_id&&p.id===r.to_id&&!modified.has(p.id)))
  }
  return {plan:next}
+}
+
+// 用户反馈一站临时无法参观。只替换这一站，整天一起复算，避开新的时间或费用冲突。
+export function replaceUnavailable(plan,day,index,facts={},needIndoor=false){
+ const source=plan.days[day],entry=source?.stops[index]
+ if(!entry)return reject('没在当天行程里找到这一站。')
+ const old=here(entry.id)
+ const prior=schedule(plan)
+ const dated=plan.date?dateAdd(plan.date,day):''
+ const exclude=plan.days.flatMap(d=>d.stops.map(p=>p.id))
+ const available=plan.budget==null?null:Math.max(0,plan.budget-prior.budget+(old.budget||0))
+ const nearby=here(source.stops[index-1]?.id)||here(source.stops[index+1]?.id)||old
+ const options=rankPlaces({...facts,budget:available,city:source.city,date:dated,origin:day===0?plan.origin:'',rain:needIndoor},nearby,exclude)
+ let best
+ for(const [rank,candidate] of options.entries()){
+  if(needIndoor&&!candidate.tags.includes('indoor')||candidate.tags.includes('excursion')&&source.stops.length>1)continue
+  const next=structuredClone(plan)
+  const d=next.days[day]
+  d.stops[index]={id:candidate.id,minutes:candidate.stay}
+  if(d.rides)d.rides=d.rides.filter(r=>r.from_id!==entry.id&&r.to_id!==entry.id)
+  const minimum=Math.max(30,Math.ceil(candidate.stay/2))
+  for(const minutes of new Set([candidate.stay,Math.min(entry.minutes,candidate.stay),minimum])){
+   if(minutes<minimum||minutes>candidate.stay)continue
+   d.stops[index].minutes=minutes
+   const trial=schedule(next)
+   if(trial.days[day].rows[index].warn.length||trial.conflicts.some(c=>!prior.conflicts.includes(c)))continue
+   const stretch=trial.days[day].duration-prior.days[day].duration
+   const shorter=minutes<candidate.stay
+   const score=rank*2+Math.max(0,stretch)+(shorter?22:0)-(candidate.tags.includes('indoor')===old.tags.includes('indoor')?8:0)
+   if(!best||score<best.score)best={plan:next,candidate,score,shorter,minutes}
+   break
+  }
+ }
+ if(!best)return reject('暂时没找到合适的替代点。可以删掉这一站，或给当天多留些时间。')
+ return {plan:best.plan,reason:'按你说的情况，先把'+old.name+'换成'+best.candidate.name+'试试。'+(best.shorter?'这里留 '+best.minutes+' 分钟，只逛其中一部分。':'')+'其他站点顺序不动，路上和停留的时间已经重算。确认后才采用。'}
 }

@@ -205,11 +205,13 @@ async def convert(gw, points, city=""):
             converted[p.id] = xy(p.xy)
         else:
             fail("请重新选择一个公开地点。")
-    if missing_ids:
+    for offset in range(0, len(missing_ids), 20):
+        batch = missing_ids[offset : offset + 20]
+        expected_size = len(batch)
 
-        def parse(obj):
+        def parse(obj, expected=expected_size):
             out = [xy(v) for v in obj["locations"].split(";")]
-            if len(out) != len(missing_ids):
+            if len(out) != expected:
                 raise ServiceError("坐标未全部转换。")
             return out
 
@@ -217,10 +219,10 @@ async def convert(gw, points, city=""):
             gw,
             "convert",
             "/v3/assistant/coordinate/convert",
-            {"coordsys": "gps", "locations": points_text([GEO[i] for i in missing_ids])},
+            {"coordsys": "gps", "locations": points_text([GEO[i] for i in batch])},
             check=parse,
         )
-        for k, v in zip(missing_ids, rows, strict=True):
+        for k, v in zip(batch, rows, strict=True):
             converted[k] = v
             gw.db.cache["gcj:" + k] = (now() + 7200, v)
     return [converted[p.id] for p in points]

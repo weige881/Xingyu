@@ -30,11 +30,12 @@ export function summaryCard(plan,msg='',current=false,copy=''){
 export function previewCard(s){
  const b=s.proposal
  if(!b)return ''
+ if(!b.expires||b.expires*1000<=Date.now())return `<section class="proposal"><p>这份预览已过期。原行程没有改动，想调整时可以再生成一次。</p>${B('dismiss','收起预览','inline',{id:b.id})}</section>`
  const old=schedule(s.plan),fresh=schedule(b.plan)
  const duration=r=>r.days.reduce((a,v)=>a+v.duration,0)
  const delta=duration(fresh)-duration(old)
  return `<section class="proposal">
- <div class="row between"><h4>调整预览</h4><span class="tag">原行程未改动</span></div>
+ <div class="row between"><h4>调整预览</h4><span class="tag" title="调整预览在生成后 30 分钟内有效">原行程未改动</span></div>
  <p>${esc(diffPlans(s.plan,b.plan).join('\n'))}</p>
  <p class="fine">${delta?'预计总时长'+(delta>0?'增加 ':'减少 ')+span(Math.abs(delta)):'预计时长不变'} · ${esc(expense(fresh))}</p>
  ${fresh.conflicts.length?'<p class="callout warn">'+esc(fresh.conflicts[0])+'</p>':''}
@@ -79,7 +80,7 @@ function dayContents(plan,index,editable=false){
  </div>`
 }
 function notes(plan,r){
- const text=[...(plan.notes||[]),'费用为各站建议预留，不含餐饮、住宿、交通和返程。','没有高德回执的接驳按距离与站序估时，建议另留缓冲。']
+ const text=[...(plan.notes||[]),'费用为各站建议预留，不含餐饮、住宿、交通和返程。','没有查到实际路线时，按距离与站序估时。建议另留换乘时间。']
  return `<div class="plan-notes">
  <b>${esc(expense(r))} · ${r.count} 站</b>
  ${r.conflicts.length?'<p class="callout warn">'+esc(r.conflicts.join('\n'))+'</p>':''}

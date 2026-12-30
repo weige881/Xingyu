@@ -3,6 +3,7 @@ import {I,IB,B,bird,section,select,choiceDict,modeButton,sheet,empty,spin,submit
 import {catalog,here,deep,cityNames} from './catalog.js'
 import {cityInput} from './chat.js'
 import {topics} from './consult.js'
+import {combineBallots} from './assessment.js'
 import {STRATEGIES} from './dialog.js'
 
 const staffState={pending:'身份待审核',verified:'身份已核准',rejected:'申请已退回',suspended:'服务已暂停'}
@@ -224,6 +225,35 @@ function auditTable(rows,allow=true){
 
 
 const strategyMap=Object.fromEntries(STRATEGIES.map((s,i)=>[s.key,(i+1)+' · '+s.label]))
+function blindCard(){
+ const r=st.ballotReport
+ const input=`<label>选择匿名问卷 JSON，可同时选择多份<input id="ballot-input" type="file" multiple accept="application/json,.json" aria-label="选择匿名问卷"></label>`
+ const explainer=plain('让参与者独立完成「对话盲评.html」。收齐同意提交的答卷后一次选入。本页只做临时统计，不会上传文件、保留原文或自动调整策略。')
+ if(!r)return card('匿名盲评统计',explainer+input)
+ const meta=plain('有效问卷 '+r.count+' 份 · 重复 '+r.duplicates+' 份 · 格式异常或题组不符 '+r.invalid+' 份。每次选择都重新统计。')
+ const groups=r.groups.map(g=>plain('同批问卷 '+g.count+' 份 · 每份 8 组。过程分与契合度各为 1 至 5 分。')+
+  table(['策略','评分次数','平均过程分','平均契合度'],Object.entries(g.scores).map(([key,m])=>[strategyMap[key],m.n,(m.feel/m.n).toFixed(2),(m.fit/m.n).toFixed(2)]))+
+  plain('每一组都将「先听再问」与一个对照策略配对。题目不同，按配对读取偏好次数。')+
+  table(['对照策略','对照组数','选先听再问','选对照','都可以','都不选'],Object.entries(g.pairs).map(([key,m])=>[strategyMap[key],m.n,m.gentle,m.other,m.either,m.neither]))+
+  plain('程序、规划、资料与日期 · '+g.batch)).join('')
+ return card('匿名盲评统计',explainer+input+meta+groups,B('removeballots','清除本页统计','inline'))
+}
+actions.removeballots=()=>{delete st.ballotReport;paint()}
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='ballot-input'||st.page!=='admin'||!st.user?.admin)return
+ const files=[...e.target.files],epoch=st.epoch
+ if(!files.length)return
+ if(files.length>300){e.target.value='';return toast('每次最多选 300 份问卷。')}
+ const values=[]
+ for(const file of files){
+  if(file.size>32000){values.push(null);continue}
+  try{values.push(JSON.parse(await file.text()))}catch{values.push(null)}
+ }
+ if(epoch!==st.epoch||!st.user?.admin||st.page!=='admin')return
+ st.ballotReport=combineBallots(values)
+ paint()
+ toast('已在当前页面统计 '+st.ballotReport.count+' 份有效问卷。')
+})
 function policyView(d){
  const x=d.controls
  const models=st.modelList||[]
@@ -243,6 +273,7 @@ function policyView(d){
  <label>测试输入<input name="text" required maxlength="300" value="${esc(st.modelInput||'下班有点累，想在水边坐会儿')}"></label>
  ${submit('运行一次工具调用','soft')}</form>
  ${st.modelResults?.length?table(['模型','策略','动作','标签','回应'],st.modelResults.map(m=>[esc(m.model),strategyMap[m.strategy],esc(m.action),esc(m.tags.join('、')),esc(m.reply)])):''}`)+
+ blindCard()+
  card('运行中的策略信号',plain('仅显示已登录用户的回答及可撤回反馈汇总。独立盲评需另做，赞踩不自动修改策略。')+
  table(['环境','策略','计数项','合计'],d.metrics.map(m=>[m.env==='local'?'本地':'联网',esc(strategyMap[m.strategy]),({turn:'回答',up:'赞',down:'踩'})[m.kind]||esc(m.kind),m.total])))
 }

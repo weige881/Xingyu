@@ -7,11 +7,12 @@ export function emptyLibrary(){
 }
 export function propose(s,next){
  if(!s.plan||!next)return {error:'原行程已经改变，请重新生成。'}
- return s.proposal={id:uid(),base:s.plan.version,plan:next}
+ return s.proposal={id:uid(),base:s.plan.version,plan:next,expires:Math.floor(Date.now()/1000)+1800}
 }
 export function accept(s,id){
  const a=s.proposal
  if(!a||!s.plan||a.id!==id||a.base!==s.plan.version)return {error:'行程已更新，这个预览已失效。请按最新路线重新预览。'}
+ if(!a.expires||a.expires*1000<=Date.now())return {error:'这份预览已超过 30 分钟，请重新生成。原行程保留。'}
  const previous=s.plan
  s.plan={...structuredClone(a.plan),version:a.base+1}
  s.proposal=null

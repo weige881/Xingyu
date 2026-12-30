@@ -18,13 +18,15 @@ export function money(t){
  const n=b?cn(b[1]):NaN
  if(/不花钱|零预算|免费(?!吗|么|不|的?吗)/.test(t)&&!/不是免费|不需要免费/.test(t))return 0
  const people=t.match(/([一二两三四五六七八九十\d]+)\s*(?:个)?人(?:一共|合计|共|总(?:共|计|预算)|加起来|合起来)/)
+  ||t.match(/一家([二两三四五六七八九十\d]+)口.{0,8}(?:预算|一共|合计|总共)/)
+  ||t.match(/(?:我们|全家|一行)?([一二两三四五六七八九十\d]+)个?人[,，、\s]*(?:预算|总预算)/)
  if(people&&cn(people[1])>1&&!/每人|人均|每位/.test(t)&&Number.isSafeInteger(n)&&n>=0&&n<=99999)return Math.floor(n/cn(people[1]))
  if(Number.isSafeInteger(n)&&n>=0&&n<=99999)return n
 }
 function readClock(m,prefix){
  const period=m[1]||prefix,h=cn(m[2]),mins=m[3]==='半'?30:m[3]==='一刻'?15:m[3]==='三刻'?45:cn(m[3])
  let hour=h
- if(h<12&&(/下午|傍晚|晚上|晚间/.test(period)||period==='中午'&&h<6))hour+=12
+ if(h<12&&(/下午|傍晚|晚上|晚间|今晚|明晚|后晚/.test(period)||period==='中午'&&h<6))hour+=12
  if(h===12&&period==='凌晨')hour=0
  return hour<24&&mins>=0&&mins<60?hour*60+mins:null
 }
@@ -40,7 +42,7 @@ export function calendar(t,base=dateAdd('')){
   if(dateAdd(year+tail)===year+tail)changes.date=year+tail
   else changes.invalidDate=true
  }else if(/大后天/.test(t))changes.date=dateAdd(base,3)
- else if(/后天/.test(t))changes.date=dateAdd(base,2)
+ else if(/后天|后晚/.test(t))changes.date=dateAdd(base,2)
  else if(/明天|明日|明早|明晚/.test(t))changes.date=dateAdd(base,1)
  else if(/今天|今日|今早|今晚/.test(t))changes.date=base
  else if(day){
@@ -49,7 +51,7 @@ export function calendar(t,base=dateAdd('')){
   const offset=day[1]?.startsWith('下')?to-current+(day[1]==='下下'?14:7):(to-current+7)%7
   changes.date=dateAdd(base,offset)
  }
- const times=[...t.matchAll(/(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|晚间)?\s*([零一二两三四五六七八九十\d]{1,3})(?:[:：点]|时(?!间))([零一二两三四五六七八九十\d]{1,3}|半|一刻|三刻)?(?:分)?/g)].filter(m=>m[1]||m[2]!=='一'||m[3]||/(?:从|约|在|到|过|后|于|至|前|最晚|开始|早|晚|凌晨)$/.test(t.slice(0,m.index))||/^(?:出发|钟|见|到|前|后|结束|启程)/.test(t.slice(m.index+m[0].length)))
+ const times=[...t.matchAll(/(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|晚间|今晚|明晚|后晚|明早|今早)?\s*([零一二两三四五六七八九十\d]{1,3})(?:[:：点]|时(?!间))([零一二两三四五六七八九十\d]{1,3}|半|一刻|三刻)?(?:分)?/g)].filter(m=>m[1]||m[2]!=='一'||m[3]||/(?:从|约|在|到|过|后|于|至|前|最晚|开始|早|晚|凌晨)$/.test(t.slice(0,m.index))||/^(?:出发|钟|见|到|前|后|结束|启程)/.test(t.slice(m.index+m[0].length)))
  if(times.length){
   const m=times[0],one=readClock(m),two=times[1]
   const next=t.slice(m.index+m[0].length)

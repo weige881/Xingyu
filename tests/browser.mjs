@@ -410,6 +410,12 @@ async function organizations(){
  await snap(org,'staff')
  for(const key of ['users','catalog','weights','services','policy','audit']){
   await button(op,'[data-key='+key+']');await wait(op,'.admin-main');await size(op,'后台 '+key)
+  if(key==='policy'){
+   await op.setInputFiles('#ballot-input',{name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')})
+   await op.getByText(/格式异常或题组不符 1 份/).waitFor()
+   await click(op,'removeballots')
+   assert.equal(await op.locator('[data-a=removeballots]').count(),0)
+  }
  }
  await button(op,'[data-key=weights]')
  await click(op,'editweight');await op.fill('[name=value]','90');await op.fill('[name=proof]','开放时间核对后修订参考')

@@ -3,12 +3,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import {lab} from './dialog_lab.mjs'
 import {STRATEGIES} from '../web/src/dialog.js'
 
-const scenarios=[
- ['independent','逐步-01','scene'],['independent','逐步-02','direct'],
- ['independent','逐步-03','scene'],['independent','逐步-04','pace'],
- ['reserve','逐步-02','direct'],['development','逐步-01','scene'],
- ['development','逐步-05','time'],['development','逐步-07','direct']
-]
+import {scenarios} from '../web/src/assessment.js'
 const directory=new URL('../docs/验收/',import.meta.url)
 await mkdir(directory,{recursive:true})
 const cache=new Map(),samples=[]

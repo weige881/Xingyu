@@ -67,6 +67,7 @@ class Plan(PublicPlan):
 
 class Proposal(Strict):
     id: ID
+    expires: int = Field(default=0, ge=0)
     base: int = Field(ge=1)
     plan: Plan
 
