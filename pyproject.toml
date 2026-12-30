@@ -1,0 +1,24 @@
+[project]
+name = "xingyu-local"
+version = "1.0.0"
+description = "行遇 · 旅行决策与行程规划"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+ "fastapi>=0.115,<1",
+ "uvicorn>=0.34,<1",
+ "httpx>=0.28,<1",
+ "python-dotenv>=1.0,<2",
+ "argon2-cffi>=23,<27",
+ "certifi>=2025.1.31"
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10","ruff>=0.11,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 108
+target-version = "py313"
