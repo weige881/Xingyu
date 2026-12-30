@@ -85,7 +85,7 @@ export function evaluate(cases,policy){
 }
 
 export async function lab(pack,strategies){
- if(!['development','reserve'].includes(pack))throw Error('请选择 development 或 reserve')
+ if(!['development','reserve','independent'].includes(pack))throw Error('请选择 development、reserve 或 independent')
  const {default:cases}=await import('../tests/lab/'+pack+'.mjs')
  const valid=STRATEGIES.map(x=>x.key)
  const keys=strategies?.length?strategies:valid
@@ -106,5 +106,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  console.table(report.runs.map(x=>x.summary))
  const lead=report.runs[0]
  for(const row of lead.rows)if(!row.solved)console.log(row.scenario,row.step,row.why.join(' '),row.hard.join(' '))
- if(pack==='reserve'&&lead.summary.hard)process.exitCode=1
+ if(pack!=='development'&&lead.summary.hard)process.exitCode=1
 }

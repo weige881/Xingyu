@@ -1,0 +1,123 @@
+{
+  "pack": "reserve",
+  "today": "2027-04-17",
+  "execution": "local-rules",
+  "caseHash": "3d1865e7ba31f5dc",
+  "catalog": "6228902a35d2c4d5",
+  "engine": "82390a36a2a7a13a",
+  "planner": "5bd03134f324c89a",
+  "notes": "首个未参与校准的保留集。在 b047669 锁定策略后首次运行。27 组 43 轮，发现一项硬失败，不能通过发布检查。此后转为回归集。",
+  "results": [
+    {
+      "policy": "gentle",
+      "scenarios": 27,
+      "turns": 43,
+      "hard": 1,
+      "score": 87.35,
+      "action": 90.7,
+      "task": 83.72,
+      "direction": 80,
+      "questions": 6,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.4,
+      "p95": 3.16
+    },
+    {
+      "policy": "scene",
+      "scenarios": 27,
+      "turns": 43,
+      "hard": 1,
+      "score": 87.35,
+      "action": 90.7,
+      "task": 83.72,
+      "direction": 80,
+      "questions": 6,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.01,
+      "p95": 1.4
+    },
+    {
+      "policy": "direct",
+      "scenarios": 27,
+      "turns": 43,
+      "hard": 1,
+      "score": 62.33,
+      "action": 72.09,
+      "task": 65.12,
+      "direction": 0,
+      "questions": 0,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.02,
+      "p95": 1.41
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "逐步-01",
+      "step": 1,
+      "why": [
+        "动作 recommend / ask",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-01",
+      "step": 2,
+      "why": [
+        "动作 listen / recommend",
+        "偏好"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "开放-02",
+      "step": 1,
+      "why": [
+        "偏好"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "倾听-02",
+      "step": 1,
+      "why": [
+        "动作 recommend / listen"
+      ],
+      "hard": [
+        "纯聊天写入条件"
+      ]
+    },
+    {
+      "scenario": "跨城-01",
+      "step": 1,
+      "why": [
+        "天数"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "跨城-02",
+      "step": 1,
+      "why": [
+        "动作 recommend / plan",
+        "天数"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "工具故障-03",
+      "step": 1,
+      "why": [
+        "口径"
+      ],
+      "hard": []
+    }
+  ]
+}
