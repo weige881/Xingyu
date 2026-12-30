@@ -43,6 +43,7 @@ function replyContent(m,s,last){
  if(m.kind==='plan'&&m.plan)return summaryCard(m.plan,m.id,m.plan.version===s.plan?.version)
  if(m.kind==='proposal')return m.proposalId===s.proposal?.id?previewCard(s):'<p class="fine">这份预览已结束，以当前行程为准。</p>'
  if(m.kind==='photo')return photoAnswer(m)
+ if(m.kind==='weather')return '<div class="row wrap-row">'+B('weather',I('CloudSun',16)+'查看近期天气','btn small',{city:m.city})+(s.plan?B('alt','看看雨天备选','btn small soft',{action:'rain'}):'')+'</div>'
  if(m.kind==='lookup')return `<div class="row">${B('mode',I('Globe2',16)+'运行模式','btn small')+B('findcity',I('Compass',15)+'探索'+esc(m.city),'btn small soft',{city:m.city})}</div>`
  if(!p)return ''
  if(m.kind==='agency')return `<div class="row wrap-row">${B('consult',I('Building2',16)+'查看代问内容','btn soft small',{id:p.id,q:m.request})}${B('nothanks','先不用','btn small',{id:p.id})}</div>`
@@ -293,6 +294,7 @@ dialogs.ideas=d=>{
  <label>时段${select('half',{'':'不限',...choiceDict(['半天','上午','下午','晚上'])},f.half)}</label>
  <label>首站时间<input name="start" type="time" value="${f.start!=null?fmt(f.start):''}"></label>
  <label>最晚结束<input name="finishBy" type="time" value="${f.finishBy!=null?fmt(f.finishBy):''}"></label>
+ <label>直线距离上限（公里）<input name="radius" type="number" value="${esc(f.radius)}" min="0.1" max="200" step="0.1" placeholder="需可识别的起点"></label>
  <label>每天可用分钟<input name="limitMinutes" type="number" value="${esc(f.limitMinutes)}" min="10" max="1440" step="1" placeholder="例如 120"></label>
  <label>节奏${select('pace',{'':'随意',...choiceDict(['慢慢来','自在','多逛逛'])},f.pace)}</label>
  <label>交通${select('move',{'':'暂不指定',...transportNames},f.move)}</label></div>
@@ -308,7 +310,7 @@ forms.ideas=async(data,form)=>{
  const raw=new FormData(form)
  const changes={...data,city:data.city.trim().replace(/市$/,''),origin:data.origin.trim(),
   budget:data.budget!==''?Number(data.budget):'',tags:raw.getAll('tags'),blockTags:raw.getAll('blockTags'),
-  limitMinutes:data.limitMinutes?Number(data.limitMinutes):'',finishBy:data.finishBy?Number(data.finishBy.slice(0,2))*60+Number(data.finishBy.slice(3)):'',
+  radius:data.radius?Number(data.radius):'',limitMinutes:data.limitMinutes?Number(data.limitMinutes):'',finishBy:data.finishBy?Number(data.finishBy.slice(0,2))*60+Number(data.finishBy.slice(3)):'',
   days:data.days?Number(data.days):'',start:data.start?Number(data.start.slice(0,2))*60+Number(data.start.slice(3)):''
  }
  if(changes.tags.some(k=>changes.blockTags.includes(k)))return toast('有一项同时选了喜欢和避开，请确认一下。')

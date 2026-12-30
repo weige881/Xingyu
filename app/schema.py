@@ -226,7 +226,10 @@ def validate_chat(chat):
             except ValidationError:
                 fail("历史路线格式无效。")
     if any(
-        not isinstance(k, str) or len(k) > 40 or not isinstance(v, (str, int, list, bool))
+        not isinstance(k, str)
+        or len(k) > 40
+        or not isinstance(v, (str, int, list, bool))
+        and not (k == "radius" and isinstance(v, float) and 0 < v <= 200)
         for k, v in chat.facts.items()
     ):
         fail("本次想法中有格式错误。")

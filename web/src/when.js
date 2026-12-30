@@ -47,7 +47,7 @@ export function calendar(t,base=dateAdd('')){
   const offset=day[1]?.startsWith('下')?to-current+(day[1]==='下下'?14:7):(to-current+7)%7
   changes.date=dateAdd(base,offset)
  }
- const times=[...t.matchAll(/(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|晚间)?\s*([零一二两三四五六七八九十\d]{1,3})(?:[:：点]|时(?!间))([零一二两三四五六七八九十\d]{1,3}|半|一刻|三刻)?(?:分)?/g)]
+ const times=[...t.matchAll(/(凌晨|早上|早晨|上午|中午|下午|傍晚|晚上|晚间)?\s*([零一二两三四五六七八九十\d]{1,3})(?:[:：点]|时(?!间))([零一二两三四五六七八九十\d]{1,3}|半|一刻|三刻)?(?:分)?/g)].filter(m=>m[1]||m[2]!=='一'||m[3]||/(?:从|约|在|到|过|后|于|至|前|最晚|开始|早|晚|凌晨)$/.test(t.slice(0,m.index))||/^(?:出发|钟|见|到|前|后|结束|启程)/.test(t.slice(m.index+m[0].length)))
  if(times.length){
   const m=times[0],one=readClock(m),two=times[1]
   const next=t.slice(m.index+m[0].length)

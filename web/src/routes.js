@@ -347,16 +347,16 @@ dialogs.line=d=>{
  ${[coords[0],coords.at(-1)].map(([a,b],i)=>`<circle cx="${a}" cy="${b}" r="15" stroke="white" stroke-width="3" fill="${i?'#bc6a34':'#087e73'}"/><text x="${a}" y="${b+5}" font-size="14px" fill="white" text-anchor="middle">${i?'终':'起'}</text>`).join('')}</svg>
  <p class="fine">${esc(transportNames[d.r.mode])} · ${d.r.dist} km · 约 ${d.r.minutes} 分钟。按接口回执描绘，北向上，仅供参考。</p></div>`)
 }
-actions.weather=({city})=>editSheet('weather',{city})
+actions.weather=({city})=>open('weather',{city,day:st.day,canChange:activeChat()?.plan?.days[st.day]?.city===city})
 dialogs.weather=d=>{
  const data=d.data
- const day=activeChat().plan.date
+ const day=d.canChange?activeChat()?.plan?.date:''
  return sheet(d.city+' · 天气',`<div class="stack">
  ${d.loading?spin('获取近期预报'):''}${d.error?'<p class="callout warn">'+esc(d.error)+'</p>':''}
  ${data?`<p class="fine">高德天气 · ${esc(data.city)} · ${esc(data.reported)}</p>${data.days.map(v=>`<div class="row between weatherline"><b>${esc(v.date.slice(5))}</b><span>${esc(v.dayweather)} / ${esc(v.nightweather)}</span><span>${esc(v.nighttemp)} – ${esc(v.daytemp)}℃</span></div>`).join('')}${day&&!data.days.some(v=>v.date===dateAdd(day,d.day))?'<p>本次出行日期不在近期预报范围。</p>':''}`:
- '<p class="intro">天气尚未查询。可以先按下雨的情况预览室内备选。</p>'}
+ '<p class="intro">天气尚未查询。'+(d.canChange?'可以先按下雨的情况预览室内备选。':'联网后可查看近期预报。')+'</p>'}
  <p class="fine">只向高德提供城市名称对应的区域编码。查询和预览都不会自动改写行程。</p></div>`,
- B('loadweather','查询近期天气','btn',{},'',d.loading)+B('weatheralt','雨天备选','btn primary'),'CloudSun')
+ B('loadweather','查询近期天气','btn',{},'',d.loading)+(d.canChange?B('weatheralt','雨天备选','btn primary'):''),'CloudSun')
 }
 actions.loadweather=async()=>{
  const d=top()
