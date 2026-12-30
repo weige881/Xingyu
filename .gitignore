@@ -17,5 +17,7 @@ out/
 *.log
 .DS_Store
 /.runtime/
+/dist/
+/行遇-离线体验.html
 /releases/
 /web/public/generated/
