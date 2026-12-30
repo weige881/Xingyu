@@ -21,8 +21,11 @@ for(const line of rail.lines){
   for(const next of [stops[k-1],stops[k+1]])if(next&&next!==name)graph.get(name).push({name:next,line:line.name})
  })
 }
-export function railRoute(from,to){
- const station=s=>String(s||'').replace(/地铁|站$/g,'').replace(/^(北邮|北京邮电大学)(西土城)?(校区)?$/,'西土城')
+export function railRoute(from,to,priority='time'){
+ const station=s=>{
+  const v=String(s||'').replace(/地铁|\s/g,'').replace(/^(北邮|北京邮电大学)(西土城)?(校区)?$/,'西土城')
+  return graph.has(v)?v:v.replace(/站$/,'')
+ }
  const x=station(from),y=station(to)
  if(!x||!y||!graph.has(x)||!graph.has(y)||x===y)return null
  const q=[{at:x,path:[],cost:0}],seen=new Set()
@@ -35,13 +38,13 @@ export function railRoute(from,to){
     if(seg.at(-1)?.line===it.line){seg.at(-1).last=it.name;seg.at(-1).count++}
     else seg.push({line:it.line,last:it.name,count:1})
    }
-   return {text:x+' → '+seg.map(a=>a.line+' '+a.count+' 站到'+a.last).join('，换 '),minutes:cost+12}
+   return {text:x+' → '+seg.map(a=>a.line+' '+a.count+' 站到'+a.last).join('，换 '),minutes:path.length*3+(seg.length-1)*8+12,transfers:seg.length-1,stops:path.length}
   }
   const id=at+'/'+path.at(-1)?.line
   if(seen.has(id))continue
   seen.add(id)
   for(const edge of graph.get(at)||[]){
-   if(!seen.has(edge.name+'/'+edge.line))q.push({at:edge.name,path:[...path,edge],cost:cost+3+(path.length&&path.at(-1).line!==edge.line?8:0)})
+   if(!seen.has(edge.name+'/'+edge.line))q.push({at:edge.name,path:[...path,edge],cost:cost+3+(path.length&&path.at(-1).line!==edge.line?(priority==='transfers'?graph.size*8:8):0)})
   }
  }
  return null
@@ -67,6 +70,7 @@ export function score(p,f={},near){
  const pos=locate(f.origin,p.city)
  const d=p.live&&!f.liveOrigin?null:km(pos,p.xy)
  if(d!=null&&f.radius&&d>Number(f.radius))return -Infinity
+ if(d!=null&&f.walkLimit&&Math.ceil(d*1.3*14)>f.walkLimit)return -Infinity
  let rank=[...new Set(tags)].reduce((v,t)=>v+(p.tags.includes(t)?t==='quiet'||t==='water'?5:3:0),0)
  if(tags.includes('quiet')&&p.tags.includes('busy'))rank-=8
  for(const key of ['tea','coffee','animal','night'])if(tags.includes(key)&&p.tags.includes(key))rank+=6

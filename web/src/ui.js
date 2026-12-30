@@ -51,6 +51,7 @@ export function factsDisplay(k,v){
  if(k==='start'||k==='finishBy')return fmt(v)
  if(k==='move')return transportNames[v]
  if(k==='radius')return v+' 公里'
+ if(k==='walkLimit'||k==='limitMinutes')return v+' 分钟'
  return v
 }
 export const chips=facts=>Object.entries(facts).filter(([k])=>Object.hasOwn(factsTitle,k)).map(([k,v])=>`<span>${esc(factsTitle[k])} · ${esc(factsDisplay(k,v))}</span>`).join('')

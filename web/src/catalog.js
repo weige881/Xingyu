@@ -17,7 +17,7 @@ export function searchTerm(tags=[]){
 export const installed=[...new Set(catalog.map(p=>p.city))]
 export const cityNames=[...new Set([...installed,...Object.keys(cities)])].sort((a,b)=>b.length-a.length)
 export const normal=s=>String(s??'').normalize('NFKC').replace(/[\s·•，。…,、-]/gu,'').toLowerCase()
-export const labels={water:'水边',green:'绿意',quiet:'清静',local:'街坊日常',easy:'省体力',sit:'能坐坐',walk:'散步',history:'人文',photo:'出片',family:'亲子',sunset:'日落',tea:'喝茶',coffee:'咖啡',landmark:'城市地标',read:'阅读',food:'美食',art:'艺术',indoor:'室内',street:'街巷',bird:'观鸟',culture:'文化',night:'夜景',run:'跑步',busy:'热闹',talk:'聊天',garden:'园林',animal:'动物',picnic:'野餐',riverbank:'河岸',flower:'赏花',stairs:'台阶'}
+export const labels={water:'水边',green:'绿意',quiet:'清静',local:'街坊日常',easy:'省体力',sit:'能坐坐',walk:'散步',history:'人文',photo:'出片',family:'亲子',sunset:'日落',tea:'喝茶',coffee:'咖啡',landmark:'城市地标',read:'阅读',food:'美食',art:'艺术',indoor:'室内',street:'街巷',bird:'观鸟',culture:'文化',night:'夜景',run:'跑步',busy:'热闹',talk:'聊天',garden:'园林',animal:'动物',picnic:'野餐',riverbank:'河岸',lakefront:'湖畔',flower:'赏花',stairs:'台阶'}
 export const citiesMeta={
  北京:{hint:'从城墙走到河岸',cover:'kunming14',feature:'海淀 · 紫竹院水岸',ids:['bamboo','canal','library'],story:'绕过竹林，走到南长河，最后去书页里歇一会儿。'},
  成都:{hint:'让一壶茶把时间泡开',cover:'chengdu9',feature:'青羊 · 浣花溪畔',ids:['cottage','huan','sichuan'],story:'从草堂的竹篱走向溪边，最后在博物院看一件古蜀器物。'},
@@ -40,12 +40,25 @@ export const themes=[
 ]
 export const prompts=['想找个安静的水边','在成都慢慢逛一天','上海有哪些值得去的展馆？']
 const cityAliases={'魔都':'上海','蓉城':'成都','帝都':'北京','北邮':'北京','阳朔':'桂林','外滩':'上海','春熙路':'成都','西湖':'杭州','鼓浪屿':'厦门','姑苏':'苏州','西土城':'北京','沪上':'上海','鹤鸣茶社':'成都'}
+// 分隔符保留为边界，避免把“今天，水边”里的两个字拼成天水。
+const lexical=s=>normal(String(s).replace(/[，,。；;？！!?、\s]+/g,'|'))
+function overlapsWords(s,i,name){
+ const before=s.slice(0,i),after=s.slice(i+name.length)
+ if(name==='六安'&&/(?:星期|周|礼拜)$/.test(before))return true
+ if((name==='天水'||name==='天门')&&/(?:今|昨|明|后|半|[一二三两四五六七八九十\d]|周|星期|每天|雨|晴|夏|秋|冬|春|每|这两|当天|那|当)$/.test(before)&&/^(?:边|岸|景|面|畔|里|票|口|开|关|上|下)/.test(after))return true
+ if(name==='上海'&&/(早|晚|夜|去看|登)$/.test(before)&&/^(?:边|岸|景|浪|面|水|风|滩|拔|鲜)/.test(after))return true
+ if(name==='苏州'&&/^河/.test(after))return true
+ if(/^(?:西|东|北|南)?(?:大道|路|大街|东街|西街|南街|北街|胡同)(?:口|段|站|边|附近|上|怎么|有|步|$)/.test(after))return true
+ return false
+}
 export function findCities(text){
- const s=normal(text), hits=[]
+ const s=lexical(text), hits=[]
  const protectedPlaces=matchPlaces(s).map(g=>({start:s.indexOf(normal(g.label)),length:normal(g.label).length,cities:g.places.map(p=>p.city)}))
  for(const name of [...cityNames,...Object.keys(cityAliases)]){
   if(name.length<2)continue
-  const n=normal(name), i=s.indexOf(n)
+  const n=normal(name)
+  let i=s.indexOf(n)
+  while(i>=0&&overlapsWords(s,i,name))i=s.indexOf(n,i+1)
   if(i<0 || ['朝阳','西安','吉林','海南','东方','临夏','巴中','中山','大理','河源','乐山','昆明','长沙','长春','天门','长治','长安'].includes(name)&&new RegExp(name+'(?:区|路|门|桥|公园|站|街|园|湖|胡同|医院|大道|里|大厦|省)').test(s))continue
   if(name==='北京'&&s.includes('北京路')||name==='上海'&&s.includes('上海路'))continue
   const city=cityAliases[name]||name
@@ -64,7 +77,7 @@ export function namesFor(p){
  return [...new Set([p.name,...(p.aliases||[]),...p.name.split('·').filter(n=>n.length>=3)])]
 }
 export function matchPlaces(text,city){
- const t=normal(text), groups=[]
+ const t=lexical(text), groups=[]
  for(const p of candidates()){
   if(city&&p.city!==city)continue
   for(const label of namesFor(p)){
@@ -72,6 +85,10 @@ export function matchPlaces(text,city){
    if(a.length<2)continue
    const index=t.indexOf(a)
    if(index<0)continue
+   // 泛指分类时不把整座城市固定到某个同名样例。探索页仍可通过这些词检索。
+   if(['海边','美术馆','艺术区','古城'].includes(label)&&!city&&p.name!==label)continue
+   if(label==='北海'&&/(?:广西北海|北海(?:市|银滩|旅游|旅行|[一两二三四五六七八九十\d]+[日天]))/.test(t))continue
+   if(label==='海河'&&/上海河南/.test(t))continue
    groups.push({p,index,n:a.length,label})
   }
  }
@@ -96,8 +113,8 @@ export function locate(start,city){
  const p=matchPlaces(start,city)[0]?.places[0]
  if(p)return p.xy
  if(city==='北京'){
-  if(/西土城校区|北邮(?!沙河)|北京邮电大学/.test(start))return [116.352,39.962]
-  if(/沙河校区/.test(start))return [116.278,40.155]
+  if(/沙河校区|北邮沙河|北京邮电大学沙河/.test(start))return [116.278,40.155]
+  if(/西土城校区|北邮|北京邮电大学/.test(start))return [116.352,39.962]
   return stations[start]||stations[String(start).replace(/地铁|站$/g,'')]
  }
 }

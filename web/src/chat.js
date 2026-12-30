@@ -283,7 +283,7 @@ actions.deletechat=({id})=>{
 }
 
 export function tagChoices(tags=[],input='tags'){
- return `<div class="chipbox">${['quiet','water','green','sit','walk','local','street','indoor','photo','history','family','night','food','tea','read','art','easy','sunset'].map(k=>`<label class="check-tag"><input type="checkbox" name="${input}" value="${k}" ${tags.includes(k)?'checked':''}><span>${labels[k]}</span></label>`).join('')}</div>`
+ return `<div class="chipbox">${Object.keys(labels).map(k=>`<label class="check-tag"><input type="checkbox" name="${input}" value="${k}" ${tags.includes(k)?'checked':''}><span>${labels[k]}</span></label>`).join('')}</div>`
 }
 export const cityInput=(v='',allowAll=true)=>`<input name="city" aria-label="目的地" placeholder="输入城市名" list="cities" maxlength="25" value="${esc(v)}"><datalist id="cities">${cityNames.map(c=>'<option value="'+esc(c)+'"></option>').join('')}</datalist>`
 actions.ideas=()=>open('ideas',{size:'wide',id:st.chatId})
@@ -303,6 +303,7 @@ dialogs.ideas=d=>{
  <label>首站时间<input name="start" type="time" value="${f.start!=null?fmt(f.start):''}"></label>
  <label>最晚结束<input name="finishBy" type="time" value="${f.finishBy!=null?fmt(f.finishBy):''}"></label>
  <label>直线距离上限（公里）<input name="radius" type="number" value="${esc(f.radius)}" min="0.1" max="200" step="0.1" placeholder="需可识别的起点"></label>
+ <label>单程步行上限（分钟）<input name="walkLimit" type="number" value="${esc(f.walkLimit)}" min="1" max="180" step="1" placeholder="按路程估算"></label>
  <label>每天可用分钟<input name="limitMinutes" type="number" value="${esc(f.limitMinutes)}" min="10" max="1440" step="1" placeholder="例如 120"></label>
  <label>节奏${select('pace',{'':'随意',...choiceDict(['慢慢来','自在','多逛逛'])},f.pace)}</label>
  <label>交通${select('move',{'':'暂不指定',...transportNames},f.move)}</label></div>
@@ -318,9 +319,13 @@ forms.ideas=async(data,form)=>{
  const raw=new FormData(form)
  const changes={...data,city:data.city.trim().replace(/市$/,''),origin:data.origin.trim(),
   budget:data.budget!==''?Number(data.budget):'',tags:raw.getAll('tags'),blockTags:raw.getAll('blockTags'),
-  radius:data.radius?Number(data.radius):'',limitMinutes:data.limitMinutes?Number(data.limitMinutes):'',finishBy:data.finishBy?Number(data.finishBy.slice(0,2))*60+Number(data.finishBy.slice(3)):'',
+  walkLimit:data.walkLimit?Number(data.walkLimit):'',radius:data.radius?Number(data.radius):'',limitMinutes:data.limitMinutes?Number(data.limitMinutes):'',finishBy:data.finishBy?Number(data.finishBy.slice(0,2))*60+Number(data.finishBy.slice(3)):'',
   days:data.days?Number(data.days):'',start:data.start?Number(data.start.slice(0,2))*60+Number(data.start.slice(3)):''
  }
+ if(changes.tags.length>20||changes.blockTags.length>20)return toast('想要和避开的体验各可选择 20 项。')
+ if(changes.half&&changes.days>1)return toast('半日或单个时段请配合一天使用。')
+ if(changes.start!==''&&changes.finishBy!==''&&changes.start>=changes.finishBy)return toast('最晚结束时间需要晚于首站时间。')
+ if(changes.tags.includes('quiet')&&changes.tags.includes('busy'))return toast('清静和热闹可以分两次尝试，先选一个吧。')
  if(changes.tags.some(k=>changes.blockTags.includes(k)))return toast('有一项同时选了喜欢和避开，请确认一下。')
  await changeChat(id,'pref',s=>{
   const before=currentFacts(s,profile())

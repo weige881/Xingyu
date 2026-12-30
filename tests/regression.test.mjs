@@ -1,0 +1,106 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {newChat,localTurn} from '../web/src/dialog.js'
+import {here,findCities,locate} from '../web/src/catalog.js'
+import {railRoute,schedule} from '../web/src/planner.js'
+import {accept} from '../web/src/state.js'
+const trial=(city='北京')=>{
+ const s=newChat(city)
+ return [s,text=>localTurn(s,text,{today:'2027-04-17'})]
+}
+test('P06+P13 · 星期与动词不拼成城市，真实地名不误删',()=>{
+ for(const t of ['周六安排一天','星期六安静一点','明天水边走走','周六，安排到晚上','明天早上海边走走','今天门票多少钱','今天，水边走走'])assert.deepEqual(findCities(t),[],t)
+ assert.deepEqual(findCities('周六到六安'),['六安'])
+ assert.deepEqual(findCities('明天去天水'),['天水'])
+ assert.deepEqual(findCities('上海苏州河'),['上海'])
+ assert.deepEqual(findCities('上海南京东路'),['上海'])
+ const [s,t]=trial('')
+ assert.equal(t('想在上海看美术馆').kind,'recommend')
+ assert.ok(s.lastIds.every(id=>here(id).city==='上海'))
+ assert.equal(t('广西北海市一日游').city,'北海')
+})
+test('P08+16 · 家庭总额、长辈、楼梯、下午结束同时生效',()=>{
+ const [s,t]=trial()
+ t('我陪爸妈在北京慢慢逛，三人共 ¥540，别爬楼梯')
+ assert.equal(t('周六安排一天，下午三点要走').kind,'plan')
+ assert.equal(s.plan.days[0].city,'北京')
+ assert.equal(s.facts.budget,180)
+ assert.equal(s.facts.company,'长辈')
+ assert.equal(s.facts.finishBy,900)
+ assert.ok(s.plan.days[0].stops.every(x=>!here(x.id).tags.includes('stairs')))
+ assert.ok(schedule(s.plan).days[0].end<=900)
+})
+test('P06+12 · 不跨校区，不越过用户指定的河湖边界',()=>{
+ const [s,t]=trial()
+ const n=t('我今天特别累，想在树荫下坐坐，不要水边，不想再动脑了')
+ assert.equal(n.kind,'recommend')
+ assert.ok(n.ids.every(id=>!here(id).tags.includes('water')))
+ const lakes=t('想在湖边坐会，不想去河边，你来选')
+ assert.ok(lakes.ids.length)
+ assert.ok(lakes.ids.every(id=>here(id).tags.includes('lakefront')&&!here(id).tags.includes('riverbank')))
+ const [,q]=trial()
+ assert.equal(q('北邮沙河校区出发，500米内想看水，直接给我推荐').kind,'notice')
+ assert.deepEqual(locate('北京邮电大学沙河校区','北京'),locate('北邮沙河校区','北京'))
+ assert.notDeepEqual(locate('北邮西土城校区','北京'),locate('北邮沙河校区','北京'))
+ assert.equal(s.plan,null)
+})
+test('P16+18 · 补充起点、减少换乘、返程与拒绝位置',()=>{
+ const [s,t]=trial()
+ assert.equal(t('北海公园怎么去').kind,'travel')
+ assert.match(t('从五道口出发').reply,/五道口 → .*到北海北/)
+ assert.match(t('怎么回去').reply,/返程.*北海北 → .*到五道口/)
+ assert.doesNotMatch(t('我不想坐地铁').reply,/号线|参考站点/)
+ const [,u]=trial()
+ u('怎么去小月河')
+ assert.match(u('南礼士路').reply,/南礼士路 → /)
+ assert.match(u('能少换乘吗').reply,/少换乘需要换 2 次.*要换 3 次/)
+ for(const priority of ['transfers','time']){
+  const r=railRoute('南礼士路','蓟门桥',priority)
+  assert.equal(r.minutes,r.stops*3+r.transfers*8+12)
+ }
+ const [b,z]=trial()
+ z('怎么去北海公园')
+ assert.equal(z('我不想说位置').kind,'notice')
+ assert.ok(b.declined.includes('origin'))
+ assert.equal(b.facts.origin,undefined)
+ assert.doesNotMatch(z('怎么去故宫').reply,/填|可以说出发地/)
+ assert.equal(s.plan,null)
+})
+test('P17 · 一句话多项编辑，按原站序整体预览，任何一项失败都无副作用',()=>{
+ const [s,t]=trial()
+ t('北京玩一天')
+ const source=structuredClone(s.plan),ids=p=>p.days[0].stops.map(x=>x.id)
+ const a=ids(source)
+ assert.equal(t('把第二站换到最后，再删掉第一站').kind,'proposal')
+ assert.deepEqual(ids(s.proposal.plan),[...a.slice(2),a[1]])
+ for(const x of ['把第二站移到最后，再删除第八站','把第二站换成不存在的地方','删掉第一站再把第一站改成九十分钟','把第一站停留改为5分钟','第一站换成成都人民公园']){
+  assert.equal(t(x).kind,'notice',x)
+  assert.deepEqual(s.plan,source)
+  assert.equal(s.proposal,null)
+ }
+ assert.equal(t('把第一站和第二站都改成六十分钟').kind,'proposal')
+ assert.deepEqual(s.proposal.plan.days[0].stops.slice(0,2).map(x=>x.minutes),[60,60])
+ assert.equal(t('把第二站换成故宫').kind,'proposal')
+ assert.equal(ids(s.proposal.plan)[1],'palace_bj')
+ assert.deepEqual(s.plan,source)
+ const m=t('第一站改为80分钟')
+ assert.equal(accept(s,m.proposalId).plan.days[0].stops[0].minutes,80)
+ assert.deepEqual(ids(s.plan),a)
+})
+test('P14+20 · 只说明预约边界，先问机构再补地点仍要预览，临时放弃后不复活',()=>{
+ const [,q]=trial()
+ assert.match(q('去天安门广场要预约吗').reply,/实名预约/)
+ assert.match(q('帮我订票').reply,/不能代订/)
+ const [s,t]=trial('')
+ const question='帮我问一下文旅有没有无障碍入口'
+ assert.equal(t(question).kind,'notice')
+ const out=t('小月河')
+ assert.equal(out.kind,'agency')
+ assert.equal(out.request,question)
+ assert.deepEqual(out.ids,['moon'])
+ assert.equal(s.plan,null)
+ const [,u]=trial()
+ u(question)
+ assert.equal(u('先不用了').kind,'listen')
+ assert.equal(u('小月河').kind,'details')
+})

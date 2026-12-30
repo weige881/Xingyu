@@ -17,6 +17,8 @@ export function money(t){
   ||t.match(/([一二两三四五六七八九十百千零万\d]{1,10})\s*(?:元|块钱|块)/u)
  const n=b?cn(b[1]):NaN
  if(/不花钱|零预算|免费(?!吗|么|不|的?吗)/.test(t)&&!/不是免费|不需要免费/.test(t))return 0
+ const people=t.match(/([一二两三四五六七八九十\d]+)\s*(?:个)?人(?:一共|合计|共|总(?:共|计|预算)|加起来|合起来)/)
+ if(people&&cn(people[1])>1&&!/每人|人均|每位/.test(t)&&Number.isSafeInteger(n)&&n>=0&&n<=99999)return Math.floor(n/cn(people[1]))
  if(Number.isSafeInteger(n)&&n>=0&&n<=99999)return n
 }
 function readClock(m,prefix){
@@ -56,7 +58,7 @@ export function calendar(t,base=dateAdd('')){
    if(one!=null&&end!=null){changes.start=one;changes.finishBy=end;changes.limitMinutes=null}
    else changes.invalidTime=true
   }else if(one==null)changes.invalidTime=true
-  else if(/^(?:钟)?\s*(以前|之前|前|收工|结束|得回|必须回|离开|返回|回家|赶车)/.test(next)||/最晚|必须在|赶在/.test(t.slice(0,m.index)))changes.finishBy=one
+  else if(/^(?:钟)?\s*(以前|之前|前|收工|结束|得回|必须回|离开|返回|回家|赶车|要走|走人|得走|要赶|返程|出发回)/.test(next)||/最晚|必须在|赶在/.test(t.slice(0,m.index)))changes.finishBy=one
   else changes.start=one
  }
  if(!/停留|第.{1,2}站|交通|地铁|公交|开车|步行|路程|车程|等车|走路/.test(t)){

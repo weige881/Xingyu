@@ -4,7 +4,7 @@ import {here} from './catalog.js'
 import {uid,addTurn} from './dialog.js'
 
 export const topics=['游览建议','开放预约','历史文化','交通接驳','设施服务','近期活动']
-const defaultTopic=q=>/预约|几点|开放|门票/.test(q)?'开放预约':/历史|文化|由来/.test(q)?'历史文化':/交通|公交|地铁|开车/.test(q)?'交通接驳':/卫生间|设施|无障碍/.test(q)?'设施服务':/活动|近期/.test(q)?'近期活动':'游览建议'
+const defaultTopic=q=>/近期|活动|管控/.test(q)?'近期活动':/预约|几点|开放|门票|收费|票价|闭馆/.test(q)?'开放预约':/历史|文化|由来|故事/.test(q)?'历史文化':/交通|公交|地铁|开车|停车|落客/.test(q)?'交通接驳':/卫生间|设施|无障碍|寄存|充电|台阶|歇脚|宠物|座位/.test(q)?'设施服务':'游览建议'
 const area=p=>p.city+' · '+p.district
 function sample(p){
  return {id:'local_demo',name:area(p)+'文旅助手',operator:'行遇课程项目',sample:true,version:1,domain:'本机模拟',intro:'按本地资料演示咨询流程。',picks:[]}

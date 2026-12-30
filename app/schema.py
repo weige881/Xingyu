@@ -248,6 +248,7 @@ def validate_chat(chat):
         "half",
         "tags",
         "radius",
+        "walkLimit",
         "blockTags",
         "extra",
         "exclude",
