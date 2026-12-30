@@ -1,5 +1,5 @@
 import {st,actions,dialogs,forms,views,$,esc,open,close,paint,top,navigate,dayTime,toast} from './runtime.js'
-import {heroes,prompts,themes,here,deep,citiesMeta,cityOptions,cityNames} from './catalog.js'
+import {heroes,prompts,themes,here,deep,citiesMeta,cityOptions,installed} from './catalog.js'
 import {I,header,footer,B,IB,submit,sheet,photograph,select,choiceDict,section,credit,heart,empty} from './ui.js'
 import {dateAdd} from './planner.js'
 export const people=['独自','两人','朋友','家人','亲子','长辈']
@@ -77,11 +77,18 @@ dialogs.date=()=>sheet('什么时候出发？',`<form class="stack" data-form="d
 forms.date=({date})=>{st.picks.date=date;close(1,true)}
 function cityResults(q){
  const names=cityOptions(q)
- return names.length?`<div class="cities">${names.slice(0,55).map(city=>B('choosecity',esc(city),deep.includes(city)?'featured-city':'',{city})).join('')}</div>`:empty('MapPin','暂时没有匹配的城市','试试输入城市简称')
+ if(!names.length)return empty('MapPin','暂时没有匹配的城市','试试城市简称或所在省份')
+ const group=(label,list,cls='')=>list.length?`<section class="city-group ${cls}"><div class="city-label">${esc(label)}<span>${list.length}</span></div><div class="cities">${list.map(city=>B('choosecity',esc(city),deep.includes(city)?'featured-city':'',{city})).join('')}</div></section>`:''
+ const other=names.filter(n=>!installed.includes(n))
+ const online=st.server&&st.mode!=='demo'&&st.caps.amap
+ const search=group(online?'需联网查询':'需联网版查询',other)
+ return group('精选城市 · 可离线',names.filter(n=>deep.includes(n)),'city-top')+
+  group('有离线地点',names.filter(n=>installed.includes(n)&&!deep.includes(n)))+
+  (other.length>20?`<details class="city-more"><summary>更多城市 · ${other.length} 座</summary>${search}</details>`:search)
 }
-dialogs.city=d=>sheet('选择目的地',`<div class="stack"><label class="search"><span>${I('Search',18)}</span><input id="cityQuery" autocomplete="off" autofocus placeholder="搜索全国城市" maxlength="25" value="${esc(d.q||'')}"></label>
- <div class="row between"><b>${d.q?'搜索结果':'常用目的地'}</b>${B('choosecity','不限城市','inline',{city:''})}</div>
- <div id="cityOptions">${cityResults(d.q||'')}</div><p class="fine">北京、成都、上海有更丰富的本地资料。其他城市按已有资料或联网检索提供建议。</p></div>`)
+dialogs.city=d=>sheet('选择目的地',`<div class="stack"><label class="search"><span>${I('Search',18)}</span><input id="cityQuery" autocomplete="off" autofocus aria-label="搜索城市或省份" placeholder="搜索城市或省份" maxlength="25" value="${esc(d.q||'')}"></label>
+ <div class="row between"><span class="fine">${installed.length} 座城市可离线探索</span>${B('choosecity','不限城市','inline',{city:''})}</div>
+ <div id="cityOptions" aria-live="polite">${cityResults(d.q||'')}</div></div>`)
 document.addEventListener('input',e=>{
  if(e.target.id==='cityQuery'){
   const q=e.target.value.trim()

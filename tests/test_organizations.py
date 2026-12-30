@@ -233,3 +233,67 @@ def test_weight_review_rollback_and_modular_controls(app):
     assert op.put("/api/admin/users/" + ident, json={"active": False}).status_code == 200
     assert g.get("/api/staff").status_code == 401
     assert op.put("/api/admin/users/" + ident, json={"active": True}).status_code == 200
+
+
+def test_curated_notes_respect_district_topic_and_version(app):
+    op, t, ident = setup(app)
+    guest = client(app)
+    note = "沿河走一小段，看到树荫就停下来歇一会儿。"
+    x = {**CONFIG, "guides": {"moon": note}}
+    for bad in [
+        {**x, "picks": ["bamboo"]},
+        {**x, "guides": {"tea": note}},
+        {**x, "topics": ["历史文化"]},
+        {**x, "guides": {"moon": "https://example.org/"}},
+        {**x, "guides": {"moon": "<script>文本"}},
+        {**x, "guides": {"moon": "联系这个号码 13900000000"}},
+        {**x, "guides": {"moon": "不能多于限定字数" * 23}},
+    ]:
+        assert draft(t, 0, bad).status_code == 400
+    assert draft(t, 0, x).status_code == 200
+    assert run_test(t, 1).json()["answer"]["answer"] == note
+    assert t.get("/api/staff").json()["week"]["simulated"] == 0
+    assert review(op, ident, "approve", 1).status_code == 200
+    assert publish(t, 1).status_code == 200
+    consult = {**message(ident), "topic": "游览建议", "question": "哪段适合慢慢散步？"}
+    previewed = preview(guest, consult)
+    assert note not in json.dumps(previewed, ensure_ascii=False)
+    assert finish(guest, previewed).json()["result"]["answer"] == note
+    assert finish(guest, previewed).status_code == 409
+    for q in [message(ident), {**consult, "place": "bamboo"}]:
+        assert note not in finish(guest, preview(guest, q)).json()["result"]["answer"]
+    weekly = t.get("/api/staff").json()["week"]
+    assert weekly["simulated"] == 3 and weekly["real"] == 0
+    assert weekly["topics"][0] == {"topic": "游览建议", "calls": 2}
+    assert not guest.get("/api/staff").is_success
+    assert draft(t, 1, {**x, "guides": {"moon": "另一份尚未复核的提示"}}).status_code == 200
+    assert publish(t, 2).status_code != 200
+    assert finish(guest, preview(guest, consult)).json()["result"]["answer"] == note
+
+
+def test_sample_trial_must_use_valid_scope_and_is_not_a_visit(app):
+    op, t, ident = setup(app)
+    assert draft(t, 0, CONFIG).status_code == 200
+    for invalid in [
+        {"question": "   "},
+        {"place": "tea"},
+        {"topic": "交通接驳"},
+        {"question": "联系 13900000000"},
+    ]:
+        assert t.post("/api/staff/test", json={"revision": 1, **invalid}).status_code == 400
+    s = t.get("/api/staff").json()
+    assert not s["org"]["tested"] and s["org"]["status"] == "draft"
+    r = t.post(
+        "/api/staff/test",
+        json={
+            "revision": 1,
+            "place": "bamboo",
+            "topic": "游览建议",
+            "question": "有适合慢慢散步的地方吗？",
+        },
+    )
+    assert r.json()["testPlace"] == "紫竹院公园" and r.json()["testTopic"] == "游览建议"
+    assert t.get("/api/staff").json()["week"]["simulated"] == 0
+    assert review(op, ident, "approve", 1).status_code == 200
+    assert publish(t, 1).status_code == 200
+    assert run_test(t, 1).status_code == 409

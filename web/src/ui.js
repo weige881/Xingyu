@@ -82,7 +82,7 @@ actions.credits=()=>open('credits',{size:'wide'})
 dialogs.credits=()=>sheet('图片与地图来源',`<p class="intro">地点照片展示城市或园区环境，具体入口请以现场为准。地点依据可在详情中逐项查看。</p>
  <h3>区域图与地理资料</h3>
  <p>${link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')} · ${link('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')} · ${link('https://openfreemap.org','OpenFreeMap')} · ${link('https://openmaptiles.org/','OpenMapTiles')}</p>
- <p>城市索引 · ${link('https://github.com/modood/Administrative-divisions-of-China','行政区划数据')}。字体 Noto Sans SC 与 Noto Serif SC。图标 ${link('https://lucide.dev/','Lucide')}。</p>
+ <p>${link('https://www.wikidata.org/wiki/Wikidata:Licensing','Wikidata · CC0')} 提供部分参考坐标。城市索引 · ${link('https://github.com/modood/Administrative-divisions-of-China','行政区划数据')}。字体 Noto Sans SC 与 Noto Serif SC。图标 ${link('https://lucide.dev/','Lucide')}。</p>
  <h3>旅行摄影 · ${Object.keys(photos).length} 张</h3>
  ${Object.keys(photos).map(name=>'<div class="credit-row">'+photograph(name,photos[name].title)+creditBlock(name)+'</div>').join('')}`)
 actions.mode=()=>open('mode')

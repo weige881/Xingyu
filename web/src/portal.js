@@ -48,6 +48,7 @@ async function load(){
  finally{st.busyPortal=false;paint()}
 }
 afters.push(({onlyLayer})=>{
+ if(!onlyLayer&&st.page==='staff'&&document.querySelector('form[data-form=draft]'))refreshGuides(document.querySelector('form[data-form=draft]'))
  if(!onlyLayer&&['admin','staff'].includes(st.page)&&st.user&&!st[st.page]&&!st.busyPortal&&!(st.page==='admin'&&!st.user.admin))load()
 })
 actions.loadportal=load
@@ -73,6 +74,40 @@ function profileCard(o){
  B('loadportal',I('RefreshCw',15)+'刷新','inline'))
 }
 const topicBox=d=>'<div class="chipbox">'+topics.map(t=>`<label class="check-tag"><input type="checkbox" name="topics" value="${esc(t)}" ${d.topics.includes(t)?'checked':''}><span>${esc(t)}</span></label>`).join('')+'</div>'
+function savedGuides(x){
+ return Object.entries(x?.guides||{}).map(([id,note])=>`<div class="staff-note"><b>${esc(here(id)?.name)}</b><p>${esc(note)}</p></div>`).join('')
+}
+function guideField(p,guide=''){
+ return `<label>${esc(p.name)}<textarea data-guide="${esc(p.id)}" minlength="4" maxlength="180" rows="3" placeholder="比如，适合在哪段散步，哪边的步道比较好走。">${esc(guide)}</textarea></label>`
+}
+function refreshGuides(form){
+ const region=form.querySelector('.edit-guides')
+ const picks=[...form.querySelectorAll('[name=picks]:checked')].map(el=>el.value)
+ const allow=form.elements.type.value==='sample'&&form.querySelector('[name=topics][value="游览建议"]:checked')
+ for(const id of picks)if(!region.querySelector('[data-guide="'+id+'"]')){
+  region.insertAdjacentHTML('beforeend',guideField(here(id)))
+ }
+ for(const entry of region.querySelectorAll('textarea')){
+  entry.disabled=!allow||!picks.includes(entry.dataset.guide)
+  entry.closest('label').hidden=entry.disabled
+ }
+ region.hidden=!allow||!picks.length
+}
+function weekOverview(d){
+ const o=d.org,week=d.week
+ if(!week||!o?.published)return ''
+ const active=o.published
+ const activePicks=active.picks.map(here).filter(Boolean)
+ const highlights=activePicks.map(p=>`<li>${photograph(p.photo,p.name)}<span>${esc(p.name)}</span></li>`).join('')
+ return `<section class="agency-overview" aria-label="本机构近七天服务情况">
+ <div class="agency-service"><div class="row between"><h3>${esc(active.name)}</h3>${tag(active.type==='sample'?'模拟服务':'真实接口')}</div>
+ <p>${esc(active.topics.join(' · '))}</p>
+ ${highlights?' <ul>'+highlights+'</ul>':plain('当前版本没有指定推荐去处。')}</div>
+ <div class="agency-counts"><div class="row between"><h3>近七天咨询</h3><span class="fine">截至 ${esc(week.end)}</span></div>
+ <div class="week-total"><div><strong data-sim-count>${week.simulated}</strong><span>已确认的模拟咨询</span></div>
+ <div><strong data-real-count>${week.real}</strong><span>真实接口调用</span></div></div>
+ ${week.topics.length?'<div class="sim-topics"><span>模拟咨询</span>'+week.topics.map(t=>'<b>'+esc(t.topic)+' '+t.calls+' 次</b>').join('')+'</div>':plain('本机构测试、取消和预览均不计入咨询。')}</div></section>`
+}
 function configCard(data){
  const org=data.org,reg=org.identity
  const d=org.draft||{name:reg.city+'旅行助手',intro:'用本地公开资料介绍到访方式，具体开放安排请出发前再核对。',type:'sample',endpoint:'',picks:[],topics:topics.slice(0,3),simulation:'ok'}
@@ -82,6 +117,9 @@ function configCard(data){
  <label>服务介绍<textarea name="intro" rows="3" maxlength="360" required>${esc(d.intro)}</textarea></label>
  <div class="stack tight"><b>可回答的主题</b>${topicBox(d)}</div>
  <div class="stack tight"><b>推荐去处 · 最多六个</b><div class="chipbox choose-picks">${choices.length?choices.map(p=>`<label class="check-tag"><input type="checkbox" name="picks" value="${p.id}" ${d.picks.includes(p.id)?'checked':''}><span>${esc(p.name)}</span></label>`).join(''):'<small>本范围暂时没有随包地点可选。</small>'}</div></div>
+ <div class="stack edit-guides" ${d.type==='sample'&&d.topics.includes('游览建议')&&d.picks.length?'':'hidden'}>
+ <div><b>给旅客的游览建议</b>${plain('选填，仅用于本机模拟。平台复核并发布后，游客主动询问该地点的「游览建议」时显示。每处最多 180 字。')}</div>
+ ${d.picks.filter(id=>here(id)).map(id=>guideField(here(id),d.guides?.[id])).join('')}</div>
  <label>服务类型${selector('type',{sample:'模拟机构 · 不外发',external:'真实 HTTPS 接口'},d.type)}</label>
  <label id="endpointField" ${d.type!=='external'?'hidden':''}>核准接口${selector('endpoint',{'':'请选择核准地址',...choiceDict(data.targets)},d.endpoint)}
  <small>采用服务端 Bearer 授权。未配置核准目标及专属凭据时不能保存真实服务。</small></label>
@@ -90,6 +128,19 @@ function configCard(data){
 }
 
 
+function trialPanel(o){
+ const x=o.draft
+ if(!x||x.type!=='sample'||o.version===o.revision)return ''
+ const region=o.identity,all=catalog.filter(p=>p.city===region.city&&(!region.district||p.district===region.district))
+ const available=Object.fromEntries(all.map(p=>[p.id,p.name]))
+ const picked=x.picks.find(id=>x.guides?.[id])||x.picks[0]||all[0]?.id,exampleTopic=Object.keys(x.guides||{}).length?'游览建议':x.topics[0]
+ const saved=st.testInput?.revision===o.revision?st.testInput:null
+ return `<div class="staff-trial stack tight">
+ <div class="form-grid">${all.length?'<label>试问地点'+selector('testPlace',available,saved?.place||picked)+'</label>':''}
+ <label>咨询主题${selector('testTopic',choiceDict(x.topics),saved?.topic||exampleTopic)}</label></div>
+ <label>测试问题<textarea name="testQuestion" rows="2" maxlength="360" required>${esc(saved?.question||'第一次来，有什么适合慢慢走的路线？')}</textarea></label>
+ ${plain('试问按所选地点、主题和已保存的版本匹配，使用公开示例即可。不会计入游客咨询。')}</div>`
+}
 function studio(d){
  const o=d.org,x=o.draft
  const simulated=d.samples||[]
@@ -98,11 +149,12 @@ function studio(d){
  const status=`<div class="stack">
  <ol class="steps">${[['保存草稿',!!x],['测试通过',!!x&&o.tested===o.revision],['平台复核',!!x&&o.approved===o.revision],['发布上线',!!x&&o.version===o.revision]].map(([t,ok])=>`<li class="${ok?'done':''}">${I(ok?'CircleCheck':'CircleDot',17)}${t}</li>`).join('')}</ol>
  ${x?plain(x.type==='sample'?'只用本机资料进行模拟，无真实机构外发。':'对已保存的接口发送固定测试题与公开样例地点，授权由服务端管理。'):plain('请先保存配置。')}
+ ${trialPanel(o)}
  ${x?`<div class="row wrap-row">${B('stafftest',I('Play',15)+'测试 v'+o.revision,'btn soft',{},'',o.version===o.revision)}${B('publish','发布 v'+o.revision,'btn primary',{},'',o.tested!==o.revision||o.approved!==o.revision||o.version===o.revision)}</div>`:''}
- ${st.testReceipt?.revision===o.revision?'<div class="callout"><b>测试回执</b><p>'+esc(st.testReceipt.answer.answer)+'</p>'+plain(st.testReceipt.answer.source)+'</div>':''}
+ ${st.testReceipt?.revision===o.revision?'<div class="callout"><b>测试回执 · '+esc(st.testReceipt.testPlace)+' · '+esc(st.testReceipt.testTopic)+'</b><p>'+esc(st.testReceipt.answer.answer)+'</p>'+plain(st.testReceipt.answer.source)+'</div>':''}
  </div>`
- return `<div class="two-cols">${configCard(d)}<div class="stack">${card('测试与发布',status,tag(statusText[o.status]||'待配置'))}
- ${o.published?card('已发布版本',plain(o.published.intro)+'<div class="chipbox">'+o.published.topics.map(t=>tag(t)).join('')+'</div>',tag('v'+o.version)):''}
+ return `${weekOverview(d)}<div class="two-cols">${configCard(d)}<div class="stack">${card('测试与发布',status,tag(statusText[o.status]||'待配置'))}
+ ${o.published?card('已发布版本',plain(o.published.intro)+savedGuides(o.published)+'<div class="chipbox">'+o.published.topics.map(t=>tag(t)).join('')+'</div>',tag('v'+o.version)):''}
  ${o.published?.type==='sample'||simulated.length?card('本机演练记录','<div class="sample-stats">'+sampleTable+'</div>'+plain('仅汇总本机构已获得确认的模拟咨询。测试、拒绝和未发送的预览均不计入。'),tag('模拟')):''}
  ${card('仅本机构的真实咨询统计',statsView)}
  ${card('接入协议',plain('仅接受核准 HTTPS POST 目标。请求为 JSON，包含 place、city、district、topic 与 question 五项。答复必需 answer 和 source 两段纯文本。可选 url、updated 和 applicable。响应超时、动作指令、空答复均无法发布。'))}</div></div>`
@@ -117,6 +169,7 @@ forms.apply=data=>update('/staff/apply','POST',{...data,city:data.city.trim().re
 forms.draft=(data,form)=>{
  const all=new FormData(form)
  const draft={...data,topics:all.getAll('topics'),picks:all.getAll('picks')}
+ draft.guides=Object.fromEntries([...form.querySelectorAll('[data-guide]:not(:disabled)')].filter(e=>e.value.trim()).map(e=>[e.dataset.guide,e.value.trim()]))
  if(draft.type==='sample')draft.endpoint=''
  else draft.simulation='ok'
  if(!draft.topics.length)return toast('请选择至少一个主题。')
@@ -124,19 +177,40 @@ forms.draft=(data,form)=>{
  return update('/staff/draft','PUT',{revision:st.staff.org.revision,draft},'新草稿已保存，请重新测试。')
 }
 document.addEventListener('change',e=>{
- if(e.target.name==='type'&&e.target.closest('[data-form=draft]')){
+ const config=e.target.closest('form[data-form=draft]')
+ if(config&&['picks','type','topics'].includes(e.target.name)){
+  if(e.target.name==='picks'&&config.querySelectorAll('[name=picks]:checked').length>6){
+   e.target.checked=false
+   toast('当前已选择六个地点。')
+  }
+  refreshGuides(config)
+ }
+ if(e.target.name==='type'&&config){
   document.getElementById('endpointField').hidden=e.target.value!=='external'
   document.getElementById('simulationField').hidden=e.target.value!=='sample'
  }
 })
 actions.stafftest=()=>{
  const o=st.staff.org
+ if(st.testingDraft)return
+ const input={revision:o.revision}
+ if(o.draft.type==='sample'){
+  const panel=document.querySelector('.staff-trial')
+  input.question=panel.querySelector('[name=testQuestion]').value.trim()
+  if(!input.question)return toast('先写一句测试问题。')
+  const pid=panel.querySelector('[name=testPlace]')?.value
+  if(pid)input.place=pid
+  input.topic=panel.querySelector('[name=testTopic]').value
+  st.testInput=input
+ }
  const run=async()=>{
+  if(st.testingDraft)return
+  st.testingDraft=true
   st.testReceipt=null
   try{
-   st.testReceipt=await api('/staff/test','POST',{revision:o.revision},{timeout:12000})
+   st.testReceipt=await api('/staff/test','POST',input,{timeout:12000})
    toast('测试通过，等待平台审核。')
-  }finally{await load()}
+  }finally{st.testingDraft=false;await load()}
  }
  if(o.draft.type==='external'){
   if(!isOnline())return open('mode')
@@ -166,7 +240,7 @@ function orgTable(d){
   return card(o.name,`<p>${esc(o.city)} · ${esc(o.district||'全市')}　${esc(o.proof)}</p>
   ${x?`<div class="callout"><b>v${v} · ${esc(x.name)} · ${x.type==='sample'?'本机模拟':'真实接口'}</b>
   <p>${esc(x.intro)}</p>${plain(x.topics.join(' · '))}${plain(x.type==='sample'?'模拟条件 '+x.simulation:x.endpoint+' · Bearer')}
-  ${plain('推荐 '+(x.picks.map(i=>here(i)?.name).join('、')||'暂无'))}</div>`:''}
+  ${plain('推荐 '+(x.picks.map(i=>here(i)?.name).join('、')||'暂无'))}${savedGuides(x)}</div>`:''}
   <div class="row wrap-row">${k==='pending'?a('verify','核准身份','primary')+a('reject','退回'):
    k==='verified'?(x&&org.tested===v&&org.approved!==v?a('approve','审核通过 v'+v,'primary'):'')+a('suspend','暂停服务','danger'):
    k==='suspended'?a('resume','恢复服务','primary'):''}</div>`,

@@ -214,3 +214,36 @@ body[data-page=chat]{overflow:hidden}
 }
 @media(max-width:420px){.home-out{display:none}.chatbar .btn>span{display:inline}.conversation-name{max-width:37vw}.plan-summary .cover{height:132px}}
 @media(max-width:370px){.route-opts .btn{padding:6px;font-size:12px}.trip-commands .inline{font-size:12px}.stop-head .time-edit .ico{display:none}.stop-head .ib{width:22px}}
+
+/* 行程节奏使用与站点清单相同的时间，细节只在主动展开时出现。 */
+.rhythm{margin:-6px 0 -2px;font-variant-numeric:tabular-nums}
+.rhythm summary,.time-changes summary{display:flex;align-items:center;cursor:pointer;list-style:none;color:var(--deep);min-height:30px;gap:9px;font-size:13px;line-height:1.45}
+.rhythm summary::-webkit-details-marker,.time-changes summary::-webkit-details-marker{display:none}
+.rhythm summary span{color:var(--dim);font-size:12px}
+.rhythm summary b{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:600;padding-left:3px}
+.rhythm summary b.check-time,.time-check{color:#995326}
+.rhythm summary:hover b,.time-changes summary:hover{text-decoration:underline;text-underline-offset:4px}
+.rhythm[open] summary svg,.time-changes[open] summary svg{transform:rotate(180deg)}
+.time-band{display:flex;gap:1.5px;overflow:hidden;height:8px;border-radius:20px;flex:1}
+.time-band i{flex:0 0 0}
+.time-stay{background:#179389}
+.time-travel{background:#70abc8}
+.time-rest{background:#edb652}
+.time-split{display:flex;align-items:stretch;gap:5px;justify-content:space-around;text-align:center;padding:10px 0;margin:3px 0 8px;background:var(--pale);border-radius:12px}
+.time-split div{flex:1}
+.time-split div+div{border-left:1px solid var(--line)}
+.time-split span{font-size:12px;color:var(--dim);display:flex;align-items:center;justify-content:center;gap:5px}
+.time-split i{width:8px;height:8px;border-radius:50%}
+.time-split b{display:block;font-size:13px;padding-top:4px;font-weight:600}
+.time-check{font-size:13px;line-height:1.7;margin-bottom:5px}
+.rhythm small,.time-changes small{display:block;font-size:12px;line-height:1.65;color:var(--dim)}
+.time-changes{border-block:1px solid #d9ebe6;padding:3px 0}
+.time-changes[open]{padding-bottom:10px}
+.time-changes summary{justify-content:space-between;font-weight:600}
+.change-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:7px 6px;font-size:13px;color:var(--dim);margin:5px 0 9px}
+.change-grid b{font-weight:600;color:var(--ink)}
+.change-grid :not(:nth-child(3n + 1)){text-align:right}
+@media(max-width:720px),(pointer:coarse){
+ .rhythm summary,.time-changes summary{min-height:40px}
+ .time-band{height:9px}
+}

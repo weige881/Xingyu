@@ -2,12 +2,12 @@ import {st,top,open,close,replace,paint,navigate,actions,dialogs,forms,views,esc
 import {I,IB,B,logo,header,footer,photograph,heart,empty,sheet,select,choiceDict,submit,spin,link,confirmDialog} from './ui.js'
 import {here,searchPlaces,citiesMeta,locate,km,destination,labels} from './catalog.js'
 import {mapPanel,point} from './map.js'
-import {makePlan,schedule,suggest,diffPlans,fmt,span,dateAdd,dayLabel,transportNames,legOptions,railRoute} from './planner.js'
+import {makePlan,schedule,expense,timeBudget,compareBudgets,suggest,diffPlans,fmt,span,dateAdd,dayLabel,transportNames,legOptions,railRoute} from './planner.js'
 import {newChat,addTurn,currentFacts,uid} from './dialog.js'
 import {manual,accept,propose,saveCopy,shareContent,sharedPlan,publicLink,routeOrigin} from './state.js'
 import {downloadImage,downloadICS} from './export.js'
 
-const expense=r=>r.unknown?'已知预留 ¥'+r.budget+' · '+r.unknown+' 处待核':'地点预留 ¥'+r.budget
+
 const stops=p=>p.days.flatMap(x=>x.stops.map(s=>s.id))
 const shortTitle=p=>p?.name?.split('·')[0]||''
 const modes={transit:'TrainFront',driving:'Car',walking:'Footprints',mixed:'Route'}
@@ -27,6 +27,41 @@ export function summaryCard(plan,msg='',current=false,copy=''){
  <div class="row between">${copy?B('removecopy',I('BookmarkCheck',16)+'已收藏','inline',{id:copy}):current?'<span class="tag">已采用 · 第 '+plan.version+' 版</span>':'<span class="fine">第 '+plan.version+' 版快照</span>'}
  ${B(copy?'opencopy':current?'showplan':'snapshot','查看行程'+I('ArrowRight',16),'inline',{id:copy||msg})}</div></div></article>`
 }
+// 展开对比后尽量让“采用”和“保持原样”留在视口内，尤其是窄屏键盘上方。
+document.addEventListener('toggle',e=>{
+ const el=e.target
+ if(!el.open||!el.matches?.('.time-changes'))return
+ requestAnimationFrame(()=>{
+  if(!el.isConnected||!el.open)return
+  const block=el.closest('.proposal'),pane=el.closest('[data-scroll]')
+  if(!pane||!block)return
+  const extra=block.getBoundingClientRect().bottom-pane.getBoundingClientRect().bottom+14
+  if(extra>0)pane.scrollTop+=Math.min(extra,Math.max(0,el.getBoundingClientRect().top-pane.getBoundingClientRect().top-8))
+ })
+},true)
+const timeLabels={stay:'游览',travel:'站间交通',rest:'休息'}
+const rhythmBar=b=>'<span class="time-band" aria-hidden="true">'+b.slices.map(x=>'<i class="time-'+x.part+'" style="flex-grow:'+Number(x.minutes)+'" title="'+esc(x.name+' · '+span(x.minutes))+'"></i>').join('')+'</span>'
+function rhythm(day){
+ const b=timeBudget([day])
+ const warnings=day.rows.filter(x=>x.warn.length).length
+ const end=day.end>=1440?'次日 '+fmt(day.end-1440):fmt(day.end)
+ return `<details class="rhythm">
+ <summary><span>${fmt(day.start)}</span>${rhythmBar(b)}<span>${end}</span><b class="${warnings?'check-time':''}">${warnings?'核对 '+warnings+' 站':'行程节奏'}${I('ChevronDown',14)}</b></summary>
+ <div class="time-split">${Object.entries(timeLabels).map(([k,v])=>'<div><span><i class="time-'+k+'"></i>'+v+'</span><b>'+span(b[k])+'</b></div>').join('')}</div>
+ ${warnings?'<div class="time-check">'+day.rows.map((r,i)=>r.warn.length?'第 '+(i+1)+' 站 '+esc(r.p.name)+' · '+esc(r.warn[0]):'').filter(Boolean).join('<br>')+'</div>':''}
+ <small>从抵达首站算到离开末站。往返和跨城交通需要另留时间。</small>
+ </details>`
+}
+function compareTime(old,fresh){
+ const {a,b,scope}=compareBudgets(old,fresh)
+ const entries=Object.entries({...timeLabels,inside:'室内停留'}).filter(([k])=>a[k]!==b[k])
+ if(!entries.length)return ''
+ return `<details class="time-changes"><summary>对比时间分配${scope?' · '+scope:''}${I('ChevronDown',14)}</summary>
+ <div class="change-grid"><span></span><span>原行程</span><span>调整后</span>
+ ${entries.map(([k,v])=>'<b>'+v+'</b><span>'+span(a[k])+'</span><b>'+span(b[k])+'</b>').join('')}</div>
+ <small>${entries.some(([k])=>k==='inside')?'室内时间按标有「室内」的地点估算，已计入游览。':''}不含往返和跨城交通。</small>
+ </details>`
+}
 export function previewCard(s){
  const b=s.proposal
  if(!b)return ''
@@ -38,6 +73,7 @@ export function previewCard(s){
  <div class="row between"><h4>调整预览</h4><span class="tag" title="调整预览在生成后 30 分钟内有效">原行程未改动</span></div>
  <p>${esc(diffPlans(s.plan,b.plan).join('\n'))}</p>
  <p class="fine">${delta?'预计总时长'+(delta>0?'增加 ':'减少 ')+span(Math.abs(delta)):'预计时长不变'} · ${esc(expense(fresh))}</p>
+ ${compareTime(old,fresh)}
  ${fresh.conflicts.length?'<p class="callout warn">'+esc(fresh.conflicts[0])+'</p>':''}
  <div class="row wrap-row">${B('accept','采用调整','btn small primary',{id:b.id})}${B('dismiss','保持原样','btn small',{id:b.id})}${B('seeproposal','完整预览','inline',{id:b.id})}</div></section>`
 }
@@ -66,6 +102,7 @@ function dayContents(plan,index,editable=false){
  return `<div class="day-view">
  <div class="row between day-head">
  <h3>${esc(d.city)} · ${esc(d.label)}</h3><small>约 ${span(d.duration)}</small></div>
+ ${rhythm(d)}
  ${d.transfer?'<div class="callout warn">跨城接驳日。请另行核对班次、票价和到达时间。</div>':''}
  ${mapPanel(ids,{route:true,target:editable?'route':'place',selected:st.active})}
  ${editable?`<div class="route-opts">

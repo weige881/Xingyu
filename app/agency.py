@@ -34,6 +34,7 @@ class Draft(Strict):
     topics: list[Topic] = Field(min_length=1, max_length=6)
     picks: list[PlaceID] = Field(max_length=6, default_factory=list)
     intro: str = Field(min_length=3, max_length=360)
+    guides: dict[PlaceID, str] = Field(default_factory=dict, max_length=6)
     simulation: Literal["ok", "timeout", "empty", "format"] = "ok"
 
 
@@ -44,6 +45,12 @@ class Save(Strict):
 
 class Rev(Strict):
     revision: int = Field(ge=1)
+
+
+class Trial(Rev):
+    question: str | None = Field(default=None, max_length=360)
+    place: PlaceID | None = None
+    topic: Topic | None = None
 
 
 class Review(Strict):
@@ -169,6 +176,34 @@ def stats(c, ident):
     ]
 
 
+def local_summary(c, row):
+    """展示该机构自己的近七天汇总。消息、位置和访客标识不纳入。"""
+    if row is None or row["state"] != "verified":
+        return None
+    end = today()
+    scope = (row["id"], end, end)
+    topics = [
+        dict(r)
+        for r in c.execute(
+            """SELECT topic,sum(calls) AS calls FROM sample_consults
+            WHERE org=? AND day BETWEEN date(?, '-6 days') AND ?
+            GROUP BY topic ORDER BY calls DESC, topic""",
+            scope,
+        )
+    ]
+    online_calls = c.execute(
+        """SELECT count(*) FROM usage WHERE org=? AND day BETWEEN date(?, '-6 days') AND ?
+        AND provider='agency' AND kind='consult' AND env='online'""",
+        scope,
+    ).fetchone()[0]
+    return {
+        "end": end,
+        "simulated": sum(t["calls"] for t in topics),
+        "real": online_calls,
+        "topics": topics,
+    }
+
+
 @router.get("/staff")
 def read_staff(request: Request):
     user = require(request)
@@ -177,6 +212,7 @@ def read_staff(request: Request):
         row = c.execute("SELECT * FROM orgs WHERE uid=?", (user["id"],)).fetchone()
         return {
             "org": dashboard(row),
+            "week": local_summary(c, row),
             "stats": stats(c, row["id"]) if row and row["state"] == "verified" else [],
             "samples": [
                 dict(entry)
@@ -224,6 +260,18 @@ def checked(d, db, region):
     for pid in d.picks:
         if pid not in CATALOG or not within(region, CATALOG[pid]):
             fail("推荐内容必须在核准范围内。")
+    if d.guides and (d.type != "sample" or "游览建议" not in d.topics):
+        fail("地点提示仅用于模拟机构的游览建议。")
+    for pid, guide in d.guides.items():
+        if pid not in d.picks:
+            fail("只能为已选的推荐地点添加提示。")
+        if (
+            not 4 <= len(guide.strip()) <= 180
+            or mask(guide) != guide
+            or re.search(r"[<>]|https?://|www\.", guide, re.IGNORECASE)
+            or clean(db, guide, 180) != guide.strip()
+        ):
+            fail("请用 4 到 180 字的公开文字介绍地点，不含链接、个人信息或指令。")
     if len(set(d.picks)) != len(d.picks) or len(set(d.topics)) != len(d.topics):
         fail("推荐或专题重复。")
 
@@ -310,6 +358,15 @@ async def invoke(gw, ident, config, msg, p, testing=False):
             return deliverable({"answer": "", "source": "样例"}, gw.db)
         if outcome == "format":
             return deliverable({"action": "不允许的动作"}, gw.db)
+        guide = (config.get("guides") or {}).get(p.get("id"))
+        if guide and msg["topic"] == "游览建议":
+            return deliverable(
+                {
+                    "answer": guide.strip(),
+                    "source": "模拟咨询 · 机构编写的游览建议",
+                },
+                gw.db,
+            )
         return deliverable(sample_answer(p, msg["topic"], config.get("intro", "")), gw.db)
     target = config["endpoint"]
     auth = auth_for(gw.db, target)
@@ -328,18 +385,40 @@ async def invoke(gw, ident, config, msg, p, testing=False):
 
 
 @router.post("/staff/test")
-async def test_config(data: Rev, request: Request):
+async def test_config(data: Trial, request: Request):
     uid = require(request)["id"]
     db = request.app.state.db
     with db.connect(True) as c:
         row = org(c, uid)
         current(row, data.revision)
+        if row["version"] == data.revision:
+            fail("已发布版本无需重复试问。请先保存新的草稿。", 409)
         config = json.loads(row["draft"])
         if config["type"] == "external":
+            if data.model_fields_set - {"revision"}:
+                fail("真实接口仅允许固定测试题和公开样例地点。")
             online(request)
         region = identity(row)
         checked(Draft.model_validate(config), db, region)
-        test_place = next((p for p in CATALOG.values() if within(region, p)), None)
+        picks = config.get("picks", [])
+        guides = config.get("guides", {})
+        preferred = next((pid for pid in picks if pid in guides), picks[0] if picks else "")
+        if data.question is not None:
+            text = data.question.strip()
+            if (
+                not text
+                or mask(text) != text
+                or clean(db, text, 360) != text
+                or re.search(r"[<>]|https?://", text, re.IGNORECASE)
+            ):
+                fail("请输入不含个人信息和链接的公开测试问题。")
+        if data.topic and data.topic not in config["topics"]:
+            fail("请选择草稿允许的咨询主题。")
+        if data.place and (data.place not in CATALOG or not within(region, CATALOG[data.place])):
+            fail("请使用本机构核准范围内的地点。")
+        test_place = CATALOG.get(data.place or preferred) or next(
+            (p for p in CATALOG.values() if within(region, p)), None
+        )
         if not test_place:
             test_place = {
                 "city": region["city"],
@@ -349,7 +428,11 @@ async def test_config(data: Rev, request: Request):
                 "risk": "出行信息待复核。",
                 "checked": "样例",
             }
-        example = payload(test_place, TEST_QUESTION, config["topics"][0])
+        example = payload(
+            test_place,
+            (data.question or TEST_QUESTION).strip(),
+            data.topic or ("游览建议" if guides else config["topics"][0]),
+        )
         c.execute("UPDATE orgs SET tested=NULL,approved=NULL,status='testing' WHERE id=?", (row["id"],))
     error = None
     try:
@@ -365,7 +448,13 @@ async def test_config(data: Rev, request: Request):
         audit(c, uid, "org.test.failed" if error else "org.test.passed", row["id"], None, data.revision)
     if error:
         raise error
-    return {"success": True, "answer": result, "revision": data.revision}
+    return {
+        "success": True,
+        "answer": result,
+        "revision": data.revision,
+        "testPlace": test_place["name"],
+        "testTopic": example["topic"],
+    }
 
 
 @router.post("/staff/publish")

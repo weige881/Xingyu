@@ -1,10 +1,10 @@
 /** 只允许模型补充当前轮的语义和短句，数据、证据、操作均由平台生成。 */
-import {explicitListen} from './dialog.js'
+import {explicitListen,quietRequest} from './dialog.js'
 import {matchPlaces,findCities} from './catalog.js'
 
 const privateWords=/证件|身份证|家庭住址|手机号码?|我家在|住址|密码|密钥|宿舍楼|门牌|银行卡|护照|[0-9]{2,3}[.]\d{3,}[\s,，]+[0-9]{1,3}[.]\d{3,}|1[3-9]\d{9}|[^@\s]+@[^@\s]+[.]\w+/
-const localOnly=/不联网|不[要许]外发|不调用|仅本地|只用本地|别联网|别发给|不要上传|不用[大模]|先别问|不要代问|不用转交|保留原|不改了|^\s*(停|算了|就这样|不看了|停止|谢谢|结束|不聊了|不用了|不去了|好了|不说)[了。！\s]*$/
-export const discreet=t=>privateWords.test(t)||localOnly.test(t)
+const localOnly=/不想(?:再)?(?:说话|开口|聊了)|什么(?:也|都)不想说|不联网|不[要许]外发|不调用|仅本地|只用本地|别联网|别发给|不要上传|不用[大模]|先别问|不要代问|不用转交|保留原|不改了|^\s*(停|算了|就这样|不看了|停止|谢谢|结束|不聊了|不用了|不去了|好了|不说)[了。！\s]*$/
+export const discreet=t=>privateWords.test(t)||localOnly.test(t)||quietRequest(t)
 export const modelKinds=new Set(['ask','listen','recommend','plan','compare'])
 const questions={origin:/附近|哪里|从哪|出发|地标|街道/,city:/城市|哪座城|哪儿|哪里/,group:/和谁|一起|自己|一个人|同行/,time:/多久|时间|半天|一天/,pace:/坐|走|慢|歇|散步/,mood:/画面|心情|想|希望|愿意|安静|自在|怎么样|放松/,scene:/景色|喜欢|想|什么样|眼前/,radius:/近|远|坐几站|路程/}
 const forbidden=/[<>*]|https?|[0-9]{2}[:点]|元[每。]|实时|客流|目前人|开放时间|建议你去|推荐你|线路|攻略|行程已|规划好|已(经)?(?:为你|帮你)?(发送|替换|添加|订|联系|预订|安排|取消|删除|保存|预约|帮)|票价|今天.*天气|肯定|保证|一定能|作为.*AI|您需要|有什么可以帮/

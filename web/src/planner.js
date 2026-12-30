@@ -60,6 +60,14 @@ export function legOptions(a,b,firstOrigin){
   {mode:'driving',label:'打车 / 自驾',minutes:Math.ceil(10+dist*2.9),dist}
  ]
 }
+// 关门提示来自地点资料，只作排程风险，不当作实时营业结论。
+export function closureHint(p,date){
+ if(!date||!p)return ''
+ const day=new Date(date+'T12:00:00+08:00').getUTCDay()
+ if(day===1&&p.tags.includes('mon'))return '周一可能闭馆，先确认开放'
+ if(day===4&&p.tags.includes('thu'))return '周四可能闭馆，先确认开放'
+ return ''
+}
 export function score(p,f={},near){
  if((f.exclude||[]).includes(p.id)||(f.city&&p.city!==f.city))return -Infinity
  if(f.blockTags?.some(t=>p.tags.includes(t)))return -Infinity
@@ -77,7 +85,7 @@ export function score(p,f={},near){
  if(p.tags.includes('excursion'))rank-=f.half||f.limitMinutes!=null&&f.limitMinutes<180?90:16
  if(f.pace==='慢慢来'&&p.tags.includes('stairs'))rank-=8
  if(f.rain&&!p.tags.includes('indoor'))rank-=10
- if(f.date&&p.tags.includes('mon')&&new Date(f.date+'T12:00:00+08:00').getUTCDay()===1)rank-=30
+ if(closureHint(p,f.date))rank-=30
  if(f.half==='晚上'&&p.window&&p.window[1]<1140)rank-=20
  rank+=p.photo?1:0
  if(d!==null)rank-=Math.min(d/1.1,18)
@@ -124,7 +132,11 @@ export function makePlan(f={},selected=[],options={}){
   const places=rankPlaces(prefs,null,[...used,...future])
   const queued=[...reserved[i]]
   const desired=options.fixed?queued.length:Math.max(queued.length,f.half||arrive?2:isSlow?(f.days?4:3):f.days?(f.pace==='多逛逛'?6:5):3)
-  const count=Math.min(8,Math.max(1,desired))
+  // 同城跨日先均分剩余地点。点名留给后几天的已另外保留，小城市也能排得开。
+  const remainingDays=order.slice(i).filter(c=>c===city).length
+  const remainingReserved=future.filter(id=>here(id)?.city===city).length
+  const fairShare=Math.ceil((places.length+remainingReserved)/remainingDays)
+  const count=Math.min(8,Math.max(1,queued.length,Math.min(desired,fairShare)))
   const stops=[]
   while(stops.length<count){
    const near=here(stops.at(-1)?.id)
@@ -170,6 +182,40 @@ export function makePlan(f={},selected=[],options={}){
  if(!f.origin)plan.notes.push('从首站开始计时，不含前往首站的路程。')
  return {plan}
 }
+// 从已经排好的站点时间还原一天。使用排程的相邻时间差，未知接驳的预留也只计算一次。
+export function timeBudget(days){
+ const slices=[]
+ let stay=0,travel=0,rest=0,inside=0
+ for(const day of days){
+  let cursor=day.start
+  for(const row of day.rows){
+   const transit=Math.max(0,row.start-cursor-row.rest)
+   travel+=transit
+   rest+=row.rest
+   stay+=row.minutes
+   if(row.p.tags.includes('indoor'))inside+=row.minutes
+   if(transit)slices.push({part:'travel',name:'到'+row.p.name,minutes:transit})
+   if(row.rest)slices.push({part:'rest',name:row.rest===60?'午餐与休息':'休息',minutes:row.rest})
+   slices.push({part:'stay',name:row.p.name,minutes:row.minutes})
+   cursor=row.end
+  }
+ }
+ return {stay,travel,rest,inside,slices,total:stay+travel+rest}
+}
+export function compareBudgets(old,fresh){
+ const signature=(day)=>JSON.stringify([day.city,day.start,day.rows.map(r=>[r.id,r.start,r.minutes,r.rest])])
+ const oneToOne=old.days.length===fresh.days.length
+ const changes=oneToOne?old.days.flatMap((d,i)=>signature(d)===signature(fresh.days[i])?[]:[i]):[]
+ const index=changes.length===1?changes[0]:null
+ const totals=r=>timeBudget(index==null?r.days:[r.days[index]])
+ const scope=Math.max(old.days.length,fresh.days.length)<2?'':index==null?'全程':'第 '+(index+1)+' 天'
+ return {a:totals(old),b:totals(fresh),scope}
+}
+export function expense(r){
+ if(r.unknown===r.count&&r.count)return r.count+' 处费用待核实'
+ if(r.unknown)return '已知预留 ¥'+r.budget+' · '+r.unknown+' 处待核'
+ return '地点预留 ¥'+r.budget
+}
 export function schedule(plan){
  const days=[];let budget=0,unknown=0,distance=0,conflicts=[]
  plan.days.forEach((d,i)=>{
@@ -194,7 +240,8 @@ export function schedule(plan){
    if(p.tags.includes('excursion')&&d.stops.length>1)warn.push('建议单独安排一天，需核对往返时间')
    if(p.tags.includes('excursion')&&minutes<p.stay)warn.push('停留可能过短，建议单独安排')
    if(p.window&&(start<p.window[0]||end>p.window[1]))warn.push('超出建议游览时段，请核对开放时间')
-   if(plan.date&&p.tags.includes('mon')&&new Date(dateAdd(plan.date,i)+'T12:00:00+08:00').getUTCDay()===1)warn.push('周一可能闭馆，先确认开放')
+   const closure=plan.date&&closureHint(p,dateAdd(plan.date,i))
+   if(closure)warn.push(closure)
    if(plan.finishBy!=null&&end>plan.finishBy||plan.limitMinutes&&end-d.start>plan.limitMinutes)warn.push('超出可用时间，建议缩短或减少一站')
    if(end>1440)warn.push('跨过午夜，需要减站或提前出发')
    if(k>0&&leg?.dist>30)warn.push('两站相距较远，建议另排一天')

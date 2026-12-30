@@ -74,7 +74,7 @@ function offline(el,state){
  canvas.innerHTML='<div class="mapplane">'+art+pins+'</div>'
  const mode=!valid?'站点相对位置示意':route?'离线参考 · 虚线为站序':'离线区域图'
  $('.map-notice',el).textContent=(state.error?'在线地图不可用 · ':'')+mode
- $('.map-credit',el).innerHTML=valid?B('credits','© OpenStreetMap · OpenFreeMap',''):B('credits','地图来源','')
+ $('.map-credit',el).innerHTML=valid?B('credits','© OpenStreetMap · OpenMapTiles · OpenFreeMap',''):B('credits','地图来源','')
 }
 function drag(el,state){
  let start

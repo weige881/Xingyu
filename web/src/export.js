@@ -1,4 +1,4 @@
-import {schedule,fmt,dateAdd,span} from './planner.js'
+import {schedule,expense,fmt,dateAdd,span} from './planner.js'
 
 const esc=s=>String(s).replaceAll('\\','\\\\').replace(/\r?\n/g,'\\n').replaceAll(';','\\;').replaceAll(',','\\,')
 const encoder=new TextEncoder()
@@ -104,7 +104,7 @@ export async function imageCanvas(p){
   })
  })
  line(62,y+21,1048,y+21,'#d6dfd6')
- text('地点预留共 ¥'+r.budget+(r.unknown?'，另有 '+r.unknown+' 处待核':'')+'，交通、餐食和住宿另计。',62,y+78,25,550)
+ text(expense(r)+'，交通、餐食和住宿另计。',62,y+78,25,550)
  text('北京时间  ·  开放、预约及交通情况请在出发前核对。',62,y+125,22,400,'#637977')
  return canvas
 }

@@ -136,3 +136,12 @@ a:hover,.inline:hover,.text-link:hover{color:var(--brand)}
  .credit-row .photograph{height:65px}
 }
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation-duration:0s!important;animation-iteration-count:1!important}}
+
+.city-label,.city-more summary{font-size:14px;font-weight:600;line-height:1.5;margin-bottom:9px}
+.city-label span{color:var(--dim);font-variant-numeric:tabular-nums;margin-left:7px;font-weight:400;font-size:12px}
+.city-top .cities{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cities button{overflow-wrap:anywhere;line-height:1.5}
+.city-top button{font-size:16px;font-weight:600;padding:13px 6px}
+.city-group+.city-group,.city-more{margin-top:20px}
+.city-more summary{cursor:pointer;color:var(--deep);padding:5px 0 9px}
+@media (max-width:380px){.cities{grid-template-columns:repeat(3,minmax(0,1fr))}}

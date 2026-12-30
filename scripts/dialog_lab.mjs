@@ -4,7 +4,8 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {performance} from 'node:perf_hooks'
 import {createHash} from 'node:crypto'
 import path from 'node:path'
-import {here,photos} from '../web/src/catalog.js'
+import {here,photos,db} from '../web/src/catalog.js'
+import directory from '../tests/lab/directory-139.json' with {type:'json'}
 import {newChat,STRATEGIES,localTurn} from '../web/src/dialog.js'
 import {schedule} from '../web/src/planner.js'
 import {manual} from '../web/src/state.js'
@@ -84,22 +85,40 @@ export function evaluate(cases,policy){
  return {summary:{policy,scenarios,turns:rows.length,hard,score,action,task,direction,questions,overhead,sources,feasible,p50:timing(rows,.5),p95:timing(rows,.95)},rows}
 }
 
-export async function lab(pack,strategies){
+// 只在离线实验进程里固定整个候选库。所有策略和用例共用相同的城市、地点、照片与顺序。
+// 另可用 --current 直接检查新版随包目录与旧预期的差异，不改变历史报告与题面。
+function runOnDirectory(keys,cases,useCurrent){
+ if(useCurrent)return keys.map(p=>evaluate(cases,p))
+ const current=new Map(db)
+ const frozen=Object.entries(directory.places)
+ if(frozen.length!==139||frozen.some(([id,photo])=>!current.has(id)||photo&&!photos[photo]))throw Error('复放用的 139 处地点不完整')
+ try{
+  db.clear()
+  for(const [id,photo]of frozen)db.set(id,{...current.get(id),photo})
+  return keys.map(p=>evaluate(cases,p))
+ }finally{
+  db.clear()
+  for(const [id,p]of current)db.set(id,p)
+ }
+}
+
+export async function lab(pack,strategies,{useCurrent=false}={}){
  if(!['development','reserve','independent'].includes(pack))throw Error('请选择 development、reserve 或 independent')
  const {default:cases}=await import('../tests/lab/'+pack+'.mjs')
  const valid=STRATEGIES.map(x=>x.key)
  const keys=strategies?.length?strategies:valid
  if(keys.some(k=>!valid.includes(k)))throw Error('未定义策略')
- const runs=keys.map(p=>evaluate(cases,p))
+ const runs=runOnDirectory(keys,cases,useCurrent)
  runs.sort((a,b)=>a.summary.hard-b.summary.hard||b.summary.score-a.summary.score||a.summary.questions-b.summary.questions)
- return {pack,today,execution:'local-rules',caseHash:await hashFile('tests/lab/'+pack+'.mjs'),catalog:await hashFile('data/catalog.json'),
+ return {pack,today,execution:'local-rules',directory:useCurrent?'current':'directory-139',directoryHash:useCurrent?null:await hashFile('tests/lab/directory-139.json'),baseline:useCurrent?null:directory.catalogHash,caseHash:await hashFile('tests/lab/'+pack+'.mjs'),catalog:await hashFile('data/catalog.json'),
   engine:await hashFile('web/src/dialog.js'),planner:await hashFile('web/src/planner.js'),runs}
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [pack='development',label='work',...keys]=process.argv.slice(2)
  if(!/^[a-z0-9-]{1,32}$/.test(label))throw Error('无效记录名')
- const report=await lab(pack,keys)
+ const report=await lab(pack,keys.filter(k=>k!=='--current'),{useCurrent:keys.includes('--current')})
+ console.log('目录',report.directory)
  const out=path.join(root,'.reports','lab')
  await mkdir(out,{recursive:true})
  await writeFile(path.join(out,label+'.json'),JSON.stringify(report,null,2))

@@ -56,11 +56,16 @@ export function calendar(t,base=dateAdd('')){
   const m=times[0],one=readClock(m),two=times[1]
   const next=t.slice(m.index+m[0].length)
   if(two&&/^(?:钟)?\s*(?:到|至|~|—|－|-)/.test(next)){
-   const end=readClock(two,m[1])
+   let end=readClock(two,m[1])
+   if(one!=null&&end!=null&&!two[1]&&two[0].includes('点')&&one>=420&&end>=60&&end<420&&end+720>one){end+=720;changes.endPeriodGuess=true}
    if(one!=null&&end!=null){changes.start=one;changes.finishBy=end;changes.limitMinutes=null}
    else changes.invalidTime=true
   }else if(one==null)changes.invalidTime=true
-  else if(/^(?:钟)?\s*(以前|之前|前|收工|结束|得回|必须回|离开|返回|回家|赶车|要走|走人|得走|要赶|返程|出发回)/.test(next)||/最晚|必须在|赶在/.test(t.slice(0,m.index)))changes.finishBy=one
+  else if(/^(?:钟)?\s*(以前|之前|前|收工|结束|得回|必须回|离开|返回|回家|回学校|回宿舍|回酒店|回单位|回公司|赶车|要走|走人|得走|要赶|返程|出发回)/.test(next)||/最晚|必须在|赶在/.test(t.slice(0,m.index))){
+   const guess=!m[1]&&m[0].includes('点')&&one>=60&&one<420&&!/通宵|凌晨|一早|看日出|赶早|早班|早起|半夜|清晨/.test(t)
+   changes.finishBy=guess?one+720:one
+   if(guess)changes.endPeriodGuess=true
+  }
   else changes.start=one
  }
  if(!/停留|第.{1,2}站|交通|地铁|公交|开车|步行|路程|车程|等车|走路/.test(t)){

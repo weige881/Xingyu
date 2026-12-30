@@ -87,7 +87,7 @@ test('P13 · 同名消歧，路名不切城，全国基础城市诚实提示',()
  assert.equal(t('上海人民公园').ids[0],'people_sh')
  assert.equal(t('成都人民公园').ids[0],'tea')
  assert.equal(t('上海南京路步行街').ids[0],'nanjingroad')
- assert.equal(t('给我推荐三亚的公园').kind,'lookup')
+ assert.equal(t('给我推荐烟台的公园').kind,'lookup')
  for(const p of catalog){
   assert.ok(matchPlaces(p.name,p.city)[0].places.includes(p))
   assert.deepEqual(findCities(p.name).filter(c=>c!==p.city),[],p.name)

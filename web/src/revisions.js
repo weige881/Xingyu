@@ -4,7 +4,7 @@ import {rankPlaces,schedule,dateAdd} from './planner.js'
 import {cn} from './when.js'
 
 const ordinal=/(?:第([一二两三四五六七八九十\d]{1,2})站|最后一站|首站|末站)/g
-const change=/删|去掉|取消|移到|移动到|调换|放到|放在|换到|挪到|调到|调整到|提前到|交换|互换|对调|换位|停留|改成|换成|改为|替换为|替换成|待上|安排成|改到|加到|缩短到|延长到/
+const change=/不去(?:了|啦)|跳过|删|去掉|取消|移到|移动到|调换|放到|放在|换到|挪到|调到|调整到|提前到|交换|互换|对调|换位|停留|改成|换成|改为|替换为|替换成|待上|安排成|改到|加到|缩短到|延长到/
 const reject=msg=>({error:msg+'原行程没有改动。'})
 
 export function reviseStops(plan,text,currentDay,facts){
@@ -43,7 +43,7 @@ export function reviseStops(plan,text,currentDay,facts){
    if(j!=null&&/站(?:之)?[前后]/.test(unit))to=j-(i<j?1:0)+(/站(?:之)?后/.test(unit)?1:0)
    const [entry]=current.splice(i,1)
    current.splice(Math.max(0,to),0,entry)
-  }else if(/删|去掉|取消/.test(unit)){
+  }else if(/删|去掉|取消|跳过|不去(?:了|啦)/.test(unit)){
    if(current.length<=new Set(indices).size)return reject('每天至少要保留一站。')
    for(const k of [...new Set(indices)].sort((a,b)=>b-a))current.splice(k,1)
   }else if(minutes){
