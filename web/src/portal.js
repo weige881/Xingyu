@@ -172,7 +172,7 @@ function orgTable(d){
 const userTable=d=>card('账号与权限',table(['用户名','身份','创建时间','状态','操作'],d.users.map(u=>[
  esc(u.name),u.admin?'管理':d.orgs.some(o=>o.state==='verified'&&o.uid===u.id)?'机构':'个人',dayTime(u.created*1000),tag(u.active?'正常':'暂停',!u.active),
  u.admin?'本机维护':B('userstate',u.active?'停用':'恢复','inline',{id:u.id,enabled:u.active?0:1})])))
-const catalogView=d=>card('地点数据包 · '+esc(d.release),`<div class="stats">
+const catalogView=d=>card('地点数据包 · '+esc(d.catalog.edition),`<div class="stats">
  ${stat('城市索引',d.catalog.cities,'用于目的地检索')}
  ${stat('地点',d.catalog.total,'单独计算每个实体')}
  ${stat('有图地点',d.catalog.pictures,'其余使用标注的示意图')}

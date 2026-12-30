@@ -1,5 +1,6 @@
 """本机应用的持久化边界、配置和临时会话。"""
 
+import hashlib
 import json
 import os
 import re
@@ -14,6 +15,8 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 from fastapi import HTTPException, Request
+
+from .bundles import edition, read_catalog
 
 ROOT = Path(__file__).resolve().parent.parent
 TZ = timezone(timedelta(hours=8))
@@ -63,9 +66,14 @@ def read_data(name):
     return json.loads((ROOT / "data" / f"{name}.json").read_text(encoding="utf8"))
 
 
+DATA_VERSION = edition(read_catalog(ROOT))
 CITIES = read_data("cities")
 CATALOG = {p["id"]: p for p in read_data("catalog")}
 GEO = read_data("geo")
+
+
+def installation(directory):
+    return hashlib.sha256(str(Path(directory).resolve()).casefold().encode()).hexdigest()[:16]
 
 
 def configuration(overrides=None):

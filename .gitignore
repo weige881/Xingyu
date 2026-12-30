@@ -17,6 +17,8 @@ out/
 *.log
 .DS_Store
 /.runtime/
+/.snapshots/
+/.staging-*/
 /dist/
 /行遇-离线体验.html
 /releases/

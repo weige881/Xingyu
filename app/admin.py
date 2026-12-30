@@ -13,6 +13,7 @@ from .assistant import list_models, mask
 from .core import (
     CATALOG,
     CITIES,
+    DATA_VERSION,
     PROVIDERS,
     STRATEGIES,
     VERSION,
@@ -126,6 +127,7 @@ def overview(request: Request):
             "requests": reqs,
             "audit": audit_log(c),
             "catalog": {
+                "edition": DATA_VERSION,
                 "cities": len(CITIES),
                 "total": len(CATALOG),
                 "coverage": dict(counts),

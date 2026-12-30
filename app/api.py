@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import admin, agency, assistant, geo, identity, trips
-from .core import ROOT, VERSION, Store, configuration
+from .core import DATA_VERSION, ROOT, VERSION, Store, configuration, installation
 from .gateway import Gateway, ServiceError
 
 
@@ -64,7 +64,7 @@ def create_app(directory=None, overrides=None, static=None):
         except Exception:  # noqa: BLE001 - 最外层只返回脱敏故障提示
             # 故障响应不携带上游请求、认证参数、校验原值或正文。
             return problem("暂时无法完成这一步，原有内容已保留。", 500)
-        if not request.url.path.startswith("/assets/"):
+        if not request.url.path.startswith("/assets/") or request.url.path.endswith((".css", ".js")):
             response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
@@ -84,7 +84,13 @@ def create_app(directory=None, overrides=None, static=None):
 
     @app.get("/api/health")
     def status():
-        return {"name": "xingyu", "version": VERSION, "ready": (dist / "index.html").is_file()}
+        return {
+            "name": "xingyu",
+            "version": VERSION,
+            "data": DATA_VERSION,
+            "installation": installation(app.state.db.folder),
+            "ready": (dist / "index.html").is_file(),
+        }
 
     if (dist / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=str(dist / "assets")), name="assets")
