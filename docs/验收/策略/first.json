@@ -1,0 +1,296 @@
+{
+  "pack": "development",
+  "today": "2027-04-17",
+  "execution": "local-rules",
+  "caseHash": "817f8069b062c3a4",
+  "catalog": "6228902a35d2c4d5",
+  "engine": "03393899fb744398",
+  "planner": "4b0d31ec504a1981",
+  "notes": "首轮回放。全部策略触发硬性限制，不能用综合分绕过。先修复被拒绝的推荐、聊天误写、拒绝机构与跨城时长冲突。",
+  "results": [
+    {
+      "policy": "gentle",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 4,
+      "score": 85.3,
+      "action": 88.33,
+      "task": 84.17,
+      "direction": 71.43,
+      "questions": 15,
+      "overhead": 3,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.02,
+      "p95": 4.62
+    },
+    {
+      "policy": "scene",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 4,
+      "score": 85.3,
+      "action": 88.33,
+      "task": 84.17,
+      "direction": 71.43,
+      "questions": 15,
+      "overhead": 3,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.93,
+      "p95": 2.24
+    },
+    {
+      "policy": "pace",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 4,
+      "score": 83.85,
+      "action": 88.33,
+      "task": 83.33,
+      "direction": 64.29,
+      "questions": 15,
+      "overhead": 3,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.89,
+      "p95": 2.01
+    },
+    {
+      "policy": "radius",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 4,
+      "score": 80.96,
+      "action": 88.33,
+      "task": 81.67,
+      "direction": 50,
+      "questions": 15,
+      "overhead": 3,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.87,
+      "p95": 1.86
+    },
+    {
+      "policy": "company",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 4,
+      "score": 73.73,
+      "action": 88.33,
+      "task": 77.5,
+      "direction": 14.29,
+      "questions": 15,
+      "overhead": 3,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.87,
+      "p95": 2.05
+    },
+    {
+      "policy": "time",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 4,
+      "score": 73.73,
+      "action": 88.33,
+      "task": 77.5,
+      "direction": 14.29,
+      "questions": 15,
+      "overhead": 3,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.86,
+      "p95": 2.05
+    },
+    {
+      "policy": "direct",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 4,
+      "score": 66.21,
+      "action": 75.83,
+      "task": 71.67,
+      "direction": 0,
+      "questions": 0,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.89,
+      "p95": 1.86
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "完整-01",
+      "step": 1,
+      "why": [
+        "动作 ask / recommend",
+        "偏好"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "完整-05",
+      "step": 1,
+      "why": [
+        "条件"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "完整-07",
+      "step": 1,
+      "why": [
+        "时间窗"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "完整-08",
+      "step": 1,
+      "why": [
+        "时间窗"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-01",
+      "step": 2,
+      "why": [
+        "动作 recommend / ask",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-02",
+      "step": 1,
+      "why": [
+        "动作 recommend / ask",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-02",
+      "step": 2,
+      "why": [
+        "动作 ask / recommend",
+        "偏好"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-03",
+      "step": 2,
+      "why": [
+        "动作 recommend / ask",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "开放-07",
+      "step": 1,
+      "why": [
+        "动作 listen / ask recommend",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "开放-07",
+      "step": 2,
+      "why": [
+        "动作 listen / recommend",
+        "偏好",
+        "假设"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "改口-04",
+      "step": 3,
+      "why": [
+        "撤销预览"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "改口-08",
+      "step": 2,
+      "why": [
+        "动作 recommend / proposal"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "倾听-06",
+      "step": 1,
+      "why": [
+        "动作 plan / listen"
+      ],
+      "hard": [
+        "擅自排程"
+      ]
+    },
+    {
+      "scenario": "倾听-07",
+      "step": 1,
+      "why": [
+        "动作 ask / listen"
+      ],
+      "hard": [
+        "纯聊天写入条件"
+      ]
+    },
+    {
+      "scenario": "看图-03",
+      "step": 2,
+      "why": [
+        "图源"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "拒绝-01",
+      "step": 3,
+      "why": [
+        "动作 listen / recommend"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "拒绝-02",
+      "step": 2,
+      "why": [
+        "动作 listen / recommend",
+        "假设"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "拒绝-05",
+      "step": 2,
+      "why": [
+        "动作 agency / details evidence notice"
+      ],
+      "hard": [
+        "拒绝后仍转交"
+      ]
+    },
+    {
+      "scenario": "跨城-04",
+      "step": 1,
+      "why": [
+        "动作 plan / notice",
+        "口径"
+      ],
+      "hard": [
+        "擅自排程"
+      ]
+    }
+  ]
+}
