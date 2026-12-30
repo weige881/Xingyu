@@ -278,6 +278,52 @@ async function accounts(){
 }
 
 
+async function changes(){
+ stage='切换账号与模式'
+ const c=await makeContext(),p=await page(c)
+ await register(p,'窗口甲',randomUUID())
+ await ask(p,'我喜欢安静的水边')
+ const tab=await page(c,p.url())
+ await wait(tab,'.turn')
+ const draft='访客不该见到的草稿'
+ await tab.fill('.composer textarea',draft)
+ await button(p,'.chatbar [data-page=mine],.chatbar [data-page=home]')
+ await button(p,'[data-page=mine]')
+ await button(p,'[data-key=privacy]')
+ await click(p,'logout');await click(p,'confirm')
+ await wait(p,'.hero')
+ await tab.getByText('账号状态已变化').waitFor()
+ assert.doesNotMatch(await txt(tab,'body'),/安静的水边|窗口甲|访客不该见到/)
+ await register(p,'窗口乙',randomUUID())
+ await tab.reload();await wait(tab,'.topbar')
+ assert.doesNotMatch(await txt(tab,'body'),/窗口甲|访客不该见到/)
+ shotPage=p
+ await mode(p,'online')
+ let release
+ const hold=new Promise(ok=>{release=ok})
+ await p.route('**/api/tools/dialog',async r=>{await hold;await r.fulfill({status:503,json:{detail:'模拟延时'}}).catch(()=>{})})
+ await p.route('**/api/bootstrap',async route=>{
+  const r=await route.fetch(), info=await r.json()
+  info.caps.bupt=true
+  await route.fulfill({response:r,json:info})
+ })
+ await p.reload();await wait(p,'.hero')
+ const query='今天想在北京散个步，去哪里呢'
+ const hit=p.waitForRequest(r=>r.url().endsWith('/api/tools/dialog'))
+ await p.fill('.composer textarea',query)
+ await button(p,'.composer .send')
+ await hit
+ await wait(p,'.turn.pending')
+ await mode(p,'local')
+ release()
+ assert.equal(await p.inputValue('.composer textarea'),query)
+ assert.equal(await p.locator('.turn').count(),0)
+ await p.waitForTimeout(1050)
+ assert.equal(await p.locator('.turn').count(),0)
+ assert.equal(await p.inputValue('.composer textarea'),query)
+ await c.close()
+ check('P03+10+12+23','同浏览器切换账号自动清空旧窗口，延迟回包不入新模式，保留未发送文字')
+}
 async function organizations(){
  stage='机构审核与发布'
  const a=await makeContext(),b=await makeContext(),g=await makeContext()
@@ -394,6 +440,7 @@ try{
  if(is('home'))await firstScreens()
  if(is('journeys'))await journeys()
  if(is('account'))await accounts()
+ if(is('changes'))await changes()
  if(is('org'))await organizations()
  if(is('fallback'))await fallback()
  assert.equal(broken.length,0,JSON.stringify(broken))

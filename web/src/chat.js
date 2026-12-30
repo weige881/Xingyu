@@ -159,6 +159,7 @@ export async function talk(text,{newThread=false,picks=null}={}){
     }
    }
    await save(next,'turn',{signal:control.signal})
+   if(control.signal.aborted||epoch!==st.epoch)return
    if(candidate&&candidate.rev===st.lib.rev){
     try{await library(lib=>{if(lib.rev===candidate.rev)lib.profile=candidate.data})}
     catch(e){m.memory='偏好暂未同步，打开个人页核对';showError(e)}

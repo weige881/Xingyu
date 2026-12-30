@@ -66,6 +66,19 @@ test('短问不继承主消息，切换联网不补发历史，模型不能添�
  const r=t('今天只想说说话')
  assert.equal(wording(r,s,{reply:'你准备去哪儿散心？',action:'listen'},r.text),'')
 })
+test('P11 · 候选和手动记忆只取用户本轮主动表达的偏好',()=>{
+ const [s,t]=start('成都')
+ const p={mode:'confirm',fields:{},locked:[],blocked:[],pending:{}}
+ assert.equal(t('我好累，想在成都和朋友去个安静的水边坐一会儿').kind,'recommend')
+ offerMemory(p,s,t('请记住我喜欢逛博物馆'),true)
+ assert.deepEqual(p.fields,{tags:['indoor']})
+ assert.deepEqual(p.pending,{})
+ const a={mode:'auto',fields:{},locked:[],blocked:[],pending:{}}
+ offerMemory(a,s,t('今天好累，我喜欢喝茶，推荐个地方'),true)
+ assert.deepEqual(a.fields,{tags:['sit','tea']})
+ offerMemory(a,s,t('我喜欢看水，但仅这次，不要记住'),true)
+ assert.deepEqual(a.fields,{tags:['sit','tea']})
+})
 test('天气和更改建议分开，消极情绪与照片不进入记忆',()=>{
  const [s,t]=start('成都')
  t('在成都慢慢逛一天')

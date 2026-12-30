@@ -23,6 +23,45 @@ export const dayTime=t=>new Date(t).toLocaleString('zh-CN',{timeZone:'Asia/Shang
 export const actions={},views={},dialogs={},afters=[],listeners=[]
 export const modeNames={local:'本地',online:'联网',demo:'演示'}
 const extensions={}
+const boundary=!packed&&globalThis.BroadcastChannel?new BroadcastChannel('xingyu-session-v1'):null
+const toolCalls=new Set()
+export function announceAccount(){boundary?.postMessage('account')}
+function expireWindow(){
+ if(st.expired)return
+ initState()
+ st.expired=true
+ // 旧窗口不自动打开后来登录的账号。
+ const app=$('#app')
+ app.inert=false
+ document.body.classList.remove('covered')
+ $('#overlay').replaceChildren()
+ app.innerHTML='<main class="wrap"><div class="empty"><h2>账号状态已变化</h2><p>已清空这个窗口的临时内容。重新进入可查看当前账号。</p><a class="btn primary" href="/">重新进入行遇</a></div></main>'
+ afters.forEach(fn=>fn({navigate:true}))
+}
+export function switchMode(id,announce=true){
+ for(const [key,request] of Object.entries(st.requests)){
+  request.abort?.()
+  if(request.text)st.drafts[key] ||= request.text
+  delete st.requests[key]
+ }
+ for(const c of toolCalls)c.abort()
+ st.mode=id;st.onlineMap=false
+ for(const d of st.layers){
+  if(d.type==='consult'){d.expired=true;d.control?.abort()}
+  if(d.type==='short'&&d.controller&&d.loading){d.controller.abort();d.controller=new AbortController();d.loading=false}
+ }
+ if(announce)boundary?.postMessage(id)
+}
+if(boundary)boundary.onmessage=({data})=>{
+ if(st.expired)return
+ if(data==='account'){expireWindow();return}
+ // 其他页面可收紧外发范围，永远不能替当前页面打开联网。
+ if((data==='local'||data==='demo')&&st.mode!==data&&st.server){
+  switchMode(data,false)
+  paint()
+  toast('另一个窗口已切换至'+modeNames[data]+'模式。')
+ }
+}
 function baseline(){
  return {
   page:'home',hero:0,filter:{city:'',tag:'',q:'',time:'',radius:'',origin:'',theme:null,map:false,limit:12},
@@ -54,9 +93,11 @@ export function showError(err){
  }else toast(err?.message||'没有完成，稍后再试一下。')
 }
 export async function api(path,method='GET',body,extra={}){
+ if(st.expired)throw Object.assign(Error('窗口已过期。'),{ignored:true})
  if(packed)throw Error('单文件版仅在本机运行。请在本机完整版使用这项服务。')
  const epoch=st.epoch
  const controller=new AbortController()
+ if(path.startsWith('/tools/'))toolCalls.add(controller)
  const timer=setTimeout(()=>controller.abort(),extra.timeout||12000)
  const cancel=()=>controller.abort()
  if(extra.signal?.aborted)cancel()
@@ -69,14 +110,23 @@ export async function api(path,method='GET',body,extra={}){
   })
   if(epoch!==st.epoch)throw Object.assign(Error('窗口状态已更新。'),{ignored:true})
   const data=await r.json()
+  if(epoch!==st.epoch||controller.signal.aborted||st.expired)throw Object.assign(Error('窗口状态已更新。'),{ignored:true})
+  if(!r.ok&&/会话已过期|窗口里的账号状态已经变化/.test(data.detail)){
+   expireWindow()
+   throw Object.assign(Error('请重新进入。'),{ignored:true})
+  }
   if(!r.ok)throw Object.assign(Error(data.detail||'这次请求未成功。'),{status:r.status})
   return data
  }catch(e){
   if(e.ignored||extra.signal?.aborted||e.status)throw e
   throw Error(controller.signal.aborted?'等得有点久，先保留当前内容。':'暂时连不上本机服务。请确认行遇正在运行。')
- }finally{clearTimeout(timer);extra.signal?.removeEventListener('abort',cancel)}
+ }finally{toolCalls.delete(controller);clearTimeout(timer);extra.signal?.removeEventListener('abort',cancel)}
 }
 export function release(){
+ for(const c of toolCalls)c.abort()
+ clearTimeout(toastID)
+ const notice=$('#toast')
+ if(notice){notice.classList.remove('show');notice.textContent=''}
  for(const v of Object.values(st.requests))v.abort?.()
  for(const [id,p]of db)if(p.live)db.delete(id)
  for(const d of st.layers)d.onClose?.()
@@ -86,6 +136,7 @@ export function release(){
 export function initState(info={},keepPage=false){
  const {page,chatId,mine}=st
  release()
+ for(const key of Object.keys(st))delete st[key]
  Object.assign(st,baseline(),{user:info.user||null,server:Boolean(info.channel),channel:info.channel||'',
   mode:info.mode||'local',caps:info.caps||{},strategy:info.strategy||'gentle',autoMemory:info.autoMemory??true,
   weights:info.weights||{},chats:info.chats||[],shares:info.shares||[],lib:info.library||emptyLibrary()})
@@ -176,6 +227,7 @@ function focusField(target,offset){
  }
 }
 export function paint({navigate=false,onlyLayer=false,focus,offset,bottom=false}={}){
+ if(st.expired)return
  const a=$('#app'),o=$('#overlay')
  const at=st.positions[key()]
  const prior=top()
@@ -250,6 +302,7 @@ export function navigate(page,{id='',replace=false,history=false,bottom=false,re
  paint({navigate:true,bottom})
 }
 export function fromURL(){
+ if(st.expired)return
  const [page,id]=(location.hash.slice(1)||'home').split('/')
  if(['staff','admin','share'].includes(st.page)&&!packed)return
  if(page==='chat'&&!st.chats.some(s=>s.id===id))return navigate('home',{replace:true})
@@ -258,6 +311,7 @@ export function fromURL(){
 export const forms={}
 export function startEvents(){
  window.addEventListener('popstate',fromURL)
+ if(!packed)window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  document.addEventListener('click',ev=>{
   const el=ev.target.closest('[data-a]')
   if(!el||el.disabled||el.dataset.busy)return

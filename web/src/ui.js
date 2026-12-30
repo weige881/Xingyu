@@ -1,4 +1,4 @@
-import {st,esc,pic,packed,open,close,top,actions,dialogs,modeNames,api,paint,toast,dayTime,isOnline,activeChat} from './runtime.js'
+import {st,switchMode,esc,pic,packed,open,close,top,actions,dialogs,modeNames,api,paint,toast,dayTime,isOnline,activeChat} from './runtime.js'
 import {photos,safeURL,here,labels,tagsFor,cityOptions,deep} from './catalog.js'
 import {icon as I,bird} from './icons.js'
 import {span,fmt,transportNames} from './planner.js'
@@ -96,9 +96,7 @@ dialogs.mode=()=>sheet('运行模式',`<div class="option-list">${[
 actions.choosemode=async({id})=>{
  if(st.mode===id){close();return}
  if(st.server)await api('/mode','PUT',{mode:id})
- for(const request of Object.values(st.requests))request.abort?.()
- st.mode=id;st.onlineMap=false
- st.layers.filter(d=>d.type==='consult').forEach(d=>d.expired=true)
+ switchMode(id)
  close(1,true);toast('已切换到'+modeNames[id]+'模式')
 }
 actions.privacy=()=>open('privacy')

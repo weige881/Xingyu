@@ -8,7 +8,7 @@ import {currentFacts} from './dialog.js'
 import {mapPanel} from './map.js'
 
 const filterTags=['','quiet','water','green','street','history','indoor','family','photo','sunset','tea','food','art','local']
-const firstLook=['bamboo','cottage','bund','westlake','river','wide','shmuseum','yangshuo','tea','tianzifang','forestsh','xi','chengdu','daci','yuyuan_sh','haitang','xiamen']
+const firstLook=['bamboo','cottage','bund','westlake','river','wide','shmuseum','yangshuo','tea','tianzifang','forestsh','xi','daci','yuyuan_sh','haitang','xiamen']
 const providerName={official:'官方资料',map:'地图信息',advisor:'Tripadvisor',trip:'Trip.com',reference:'公开条目',editorial:'编辑整理'}
 export function locationCard(p,{compact=false,facts={},distance=null,selected=false,pin=false,mini=false,force=false}={}){
  if(!p)return ''
@@ -247,8 +247,8 @@ forms.refine=({time,radius,origin})=>{
 }
 
 actions.short=({id})=>{
- const controller=new AbortController()
- open('short',{id,controller,onClose:()=>controller.abort(),q:'',label:'地点短咨询'})
+ const d=open('short',{id,controller:new AbortController(),q:'',label:'地点短咨询'})
+ d.onClose=()=>d.controller.abort()
 }
 dialogs.short=d=>{
  const p=here(d.id)
@@ -268,11 +268,12 @@ forms.short=async({q})=>{
  if(!q.trim()||d.loading)return
  d.q=q.trim();d.question=d.q;d.loading=true;d.result=null
  paint({onlyLayer:true})
+ const controller=d.controller
  try{
-  const res=await shortAnswer(here(d.id),d.q,d.controller.signal)
-  if(drawer(d))d.result=res
- }catch(e){if(!d.controller.signal.aborted)throw e}
- finally{d.loading=false;if(top()===d)paint({onlyLayer:true})}
+  const res=await shortAnswer(here(d.id),d.q,controller.signal)
+  if(drawer(d)&&!controller.signal.aborted)d.result=res
+ }catch(e){if(!controller.signal.aborted)throw e}
+ finally{if(controller===d.controller){d.loading=false;if(top()===d)paint({onlyLayer:true})}}
 }
 actions.resumequestion=()=>{
  const d=top(),p=here(d.id)

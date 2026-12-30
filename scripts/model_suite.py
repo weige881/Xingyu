@@ -46,10 +46,9 @@ async def run(live):
     }
     if out.exists():
         log = json.loads(out.read_text("utf8"))
-        require(
-            all(meta[k] == log[k] for k in ("test", "version", "model", "effort", "data")),
-            "保留原有记录。版本已改变，请在新文件中评估。",
-        )
+        if not all(meta[k] == log[k] for k in ("test", "version", "model", "effort", "data")):
+            require(not live, "保留原有记录。版本已改变，请在新文件中评估。")
+            print("版本变化。已有结果只适用于原评估配置。")
     else:
         log = meta
     if not live:

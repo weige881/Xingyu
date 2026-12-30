@@ -254,7 +254,9 @@ def session(request: Request):
     item = request.app.state.db.lookup(request.cookies.get(COOKIE))
     if not item:
         fail("会话已过期，请刷新后再试。", 401)
-    if request.method not in ("GET", "HEAD") and request.headers.get("X-XY-Channel") != item["channel"]:
+    # 应用内的读取也必须属于当前窗口，地图资源 GET 没有自定义请求头。
+    channel = request.headers.get("X-XY-Channel")
+    if (channel is not None or request.method not in ("GET", "HEAD")) and channel != item["channel"]:
         fail("窗口里的账号状态已经变化，请刷新后再试。", 409)
     return item
 

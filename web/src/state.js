@@ -1,4 +1,4 @@
-import {currentFacts,emptyProfile,addTurn,editFields,uid,factsTitle} from './dialog.js'
+import {currentFacts,parseFacts,emptyProfile,addTurn,editFields,uid,factsTitle} from './dialog.js'
 import {here,labels,installed,cityNames} from './catalog.js'
 import {suggest,diffPlans} from './planner.js'
 
@@ -84,7 +84,15 @@ export function offerMemory(profile,s,m,allowAuto){
  if(!explicit&&!/总是|平时|每次都|一般都|通常|我喜欢|我偏爱|一直喜欢|我常/.test(m.text))return []
  if(/不要记|别记|不许记|不用记|别存|不要存|仅这次|就这次/.test(m.text))return []
  const result=[]
- for(const [key,value] of Object.entries(s.facts)){
+ // 只分析本轮表达稳定偏好的部分，不能把前文标签、临时情绪或模型推断混入画像。
+ const tokens=m.text.split(/[，。！？；,;!?]/).map(s=>s.trim()).filter(Boolean)
+ const marker=/(?:记一下|记住|以后都|下次也|总是|平时|每次都|一般都|通常|我喜欢|我偏爱|一直喜欢|我常)/
+ const phrases=tokens.filter(t=>marker.test(t)).map(t=>t.slice(t.search(marker)))
+ if(!phrases.length||/不想记|不用保存|不要保存|不必记|不要把|不希望.{0,5}记/.test(m.text))return []
+ const {changes}=parseFacts(phrases.join('，'),{facts:{}})
+ for(const [key,parsed] of Object.entries(changes)){
+  const value=key==='tags'?parsed?.filter(t=>s.facts.tags?.includes(t)):parsed
+  if(!value||key!=='tags'&&value!==s.facts[key])continue
   if(!Object.hasOwn(rememberable,key)||s.declined.includes(key))continue
   if(!explicit&&(profile.blocked.includes(key)||profile.locked.includes(key)))continue
   if(JSON.stringify(profile.fields[key])===JSON.stringify(value))continue

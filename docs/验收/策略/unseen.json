@@ -1,0 +1,61 @@
+{
+  "pack": "independent",
+  "today": "2027-04-17",
+  "execution": "local-rules",
+  "caseHash": "20d3aa72e556b571",
+  "catalog": "f313e6e984c01f8f",
+  "engine": "241a9edef0cb59ed",
+  "planner": "5bd03134f324c89a",
+  "notes": "在 2da086f 后首次运行第二批独立脚本，36 组共 55 轮。本地响应的动作、指定条件与写入边界按自动断言判定，不能换算成真人满意度。",
+  "results": [
+    {
+      "policy": "gentle",
+      "scenarios": 36,
+      "turns": 55,
+      "hard": 0,
+      "score": 100,
+      "action": 100,
+      "task": 100,
+      "direction": 100,
+      "questions": 7,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.21,
+      "p95": 6.38
+    },
+    {
+      "policy": "scene",
+      "scenarios": 36,
+      "turns": 55,
+      "hard": 0,
+      "score": 100,
+      "action": 100,
+      "task": 100,
+      "direction": 100,
+      "questions": 7,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.03,
+      "p95": 1.9
+    },
+    {
+      "policy": "direct",
+      "scenarios": 36,
+      "turns": 55,
+      "hard": 0,
+      "score": 76.09,
+      "action": 87.27,
+      "task": 87.27,
+      "direction": 0,
+      "questions": 0,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.97,
+      "p95": 1.48
+    }
+  ],
+  "failures": []
+}

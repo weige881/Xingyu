@@ -1,4 +1,4 @@
-import {st,packed,esc,api,isOnline,initState,navigate,close,top,open,replace,dialogs,forms,actions,activeChat,profile,library,views,toast,paint,dayTime,showError,drawer} from './runtime.js'
+import {st,packed,esc,api,isOnline,initState,announceAccount,navigate,close,top,open,replace,dialogs,forms,actions,activeChat,profile,library,views,toast,paint,dayTime,showError,drawer} from './runtime.js'
 import {I,IB,B,select,choiceDict,header,footer,sheet,empty,submit,spin,modeButton,confirmDialog,link,section,logo} from './ui.js'
 import {memories,emptyProfile} from './dialog.js'
 import {remember,rememberable,wipeProfile,memoryText} from './state.js'
@@ -115,7 +115,7 @@ forms.account=async({name,password,confirm})=>{
  try{
   const info=await api('/auth/'+d.mode,'POST',{name:d.name,password})
   const prev=st.page
-  initState(info)
+  initState(info);announceAccount()
   if(portal()){location.reload();return}
   navigate(['home','mine','explore'].includes(prev)?prev:'mine',{replace:true})
   toast('已登录 '+st.user.name)
@@ -123,7 +123,7 @@ forms.account=async({name,password,confirm})=>{
 }
 actions.logout=()=>confirmDialog(st.user?'退出登录？':'结束本次临时会话？',st.user?'账号记录仍保留在本机，当前页面的临时草稿会清除。':'访客的对话、草稿、临时收藏和路线都会被清除。','确定',async()=>{
  const info=st.server?await api('/logout','POST',{}):{}
- initState(info)
+ initState(info);announceAccount()
  if(portal())location.reload()
  else navigate('home',{replace:true})
 })
