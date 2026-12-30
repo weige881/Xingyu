@@ -3,11 +3,14 @@ import './home.js'
 import './places.js'
 import './chat.js'
 import './personal.js'
+import './consult.js'
+import './portal.js'
 import './base.css'
 import './home.css'
 import './places.css'
 import './chat.css'
 import './personal.css'
+import './portal.css'
 
 async function launch(){
  startEvents()

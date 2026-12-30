@@ -1,6 +1,7 @@
 """第三方服务的唯一计费入口。只记调用元数据，正文和请求地址不进日志。"""
 
 import asyncio
+import json
 import re
 import time
 
@@ -39,11 +40,18 @@ def online(request: Request):
 
 
 def clean(db, raw, length=280):
-    value = str(raw).strip()[:length]
+    value = str(raw).strip()
     for k, secret in db.env.items():
         if secret and any(x in k for x in ("KEY", "TOKEN", "SECURITY_CODE")):
             value = value.replace(secret, "［已隐藏］")
-    return value
+            if k == "XY_AGENCY_TOKEN" and secret.startswith("{"):
+                try:
+                    for t in json.loads(secret).values():
+                        if t and isinstance(t, str):
+                            value = value.replace(t, "［已隐藏］")
+                except (AttributeError, ValueError):
+                    pass
+    return value[:length]
 
 
 def safe_model(name):
@@ -137,11 +145,12 @@ class Gateway:
             status, n_in, n_out = "error", 0, 0
             try:
                 async with asyncio.timeout(timeout + 0.6):
-                    async with httpx.AsyncClient(
-                        timeout=timeout, follow_redirects=False, transport=self.transport
-                    ) as client, client.stream(
-                        method, url, params=params, json=body, headers=headers
-                    ) as r:
+                    async with (
+                        httpx.AsyncClient(
+                            timeout=timeout, follow_redirects=False, transport=self.transport
+                        ) as client,
+                        client.stream(method, url, params=params, json=body, headers=headers) as r,
+                    ):
                         if r.status_code == 429:
                             raise ServiceError("接口繁忙，已保留本地结果。", "rate")
                         if r.status_code in (401, 403):
@@ -156,8 +165,6 @@ class Gateway:
                 if raw:
                     result = (bytes(data), r.headers.get("Content-Type", "application/octet-stream"))
                 else:
-                    import json
-
                     result = json.loads(data)
                     if not isinstance(result, dict):
                         raise ServiceError()

@@ -48,8 +48,9 @@ function replyContent(m,s,last){
  if(m.kind==='agency')return `<div class="row wrap-row">${B('consult',I('Building2',16)+'查看代问内容','btn soft small',{id:p.id,q:m.request})}${B('nothanks','先不用','btn small',{id:p.id})}</div>`
  if(m.kind==='evidence')return sources(p,true)
  const detail=['details','travel'].includes(m.kind)
+ const mute=st.lib.profile.deniedAreas.includes(p.city+' · '+p.district)
  return `<div class="reply-places">${m.ids.map(id=>locationCard(here(id),{compact:true,mini:!detail,facts:m.preferences||{}})).join('')}</div>
- ${detail?placeTools(p):''}${m.kind==='details'?sources(p):''}`
+ ${detail?placeTools(p,!mute):''}${m.kind==='details'?sources(p):''}`
 }
 function reply(m,s,last){
  return `<div class="turn" data-turn="${m.id}">
@@ -236,7 +237,7 @@ Object.assign(actions,{
  },
  chatoptions:({id})=>open('chatoptions',{id}),
  memoryview:()=>{st.mine='profile';navigate('mine')},
- nothanks:({id})=>talk('先不用代问，介绍一下'+here(id).name)
+ nothanks:({id})=>talk('介绍一下'+here(id).name)
 })
 export async function copyValue(value){
  try{await navigator.clipboard.writeText(value);toast('已复制')}

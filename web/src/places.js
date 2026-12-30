@@ -48,10 +48,10 @@ export function searchPanel(d,p){
  return `<div class="source-list"><span class="fine">Tavily · ${esc(date)} 检索，以下为相关网页，信息请以原始公告为准。</span>
  ${sites.length?sites.map(site=>`<article>${link(site.url,site.title||site.domain)}<p class="fine">${esc(site.domain)} ${site.official?' · 政府网站':''}</p></article>`).join(''):'<p>没有返回可用的网页资料。</p>'}</div>`
 }
-export function placeTools(p){
+export function placeTools(p,offer=true){
  return `<div class="row wrap-row detail-actions">
  ${B('short',I('MessageCircle',16)+'问问小遇','btn small soft',{id:p.id})}
- ${B('consult',I('Building2',16)+'咨询文旅','btn small',{id:p.id})}
+ ${offer?B('consult',I('Building2',16)+'咨询文旅','btn small',{id:p.id}):''}
  ${B('directions',I('Navigation',16)+'怎么去','btn small',{id:p.id})}
  </div>`
 }

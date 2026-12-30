@@ -89,6 +89,7 @@ export function initState(info={},keepPage=false){
  Object.assign(st,baseline(),{user:info.user||null,server:Boolean(info.channel),channel:info.channel||'',
   mode:info.mode||'local',caps:info.caps||{},strategy:info.strategy||'gentle',autoMemory:info.autoMemory??true,
   weights:info.weights||{},chats:info.chats||[],shares:info.shares||[],lib:info.library||emptyLibrary()})
+ if(!st.autoMemory&&st.lib.profile.mode==='auto')st.lib.profile.mode='confirm'
  for(const obj of [...st.chats,st.lib])addLive(obj.live)
  if(keepPage){
   st.page=page;st.mine=mine

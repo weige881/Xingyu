@@ -51,7 +51,9 @@ def save_library(lib: Library, request: Request):
             conflict()
         prior = json.loads(row["value"])["profile"] if row else {}
         if lib.profile.mode == "auto" and not setting(c, "autoMemory", True):
-            fail("平台暂时关闭自动记忆，请改用候选确认。", 409)
+            if prior.get("mode") != "auto" or lib.profile.fields != prior.get("fields"):
+                fail("平台暂时关闭自动记忆，请改用候选确认。", 409)
+            lib.profile.mode = "confirm"
         if lib.profile.mode == "off" and any(
             not {compact([k, v]) for k, v in getattr(lib.profile, group).items()}.issubset(
                 {compact([k, v]) for k, v in prior.get(group, {}).items()}

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import assistant, geo, identity, trips
+from . import admin, agency, assistant, geo, identity, trips
 from .core import ROOT, VERSION, Store, configuration
 from .gateway import Gateway, ServiceError
 
@@ -72,7 +72,14 @@ def create_app(directory=None, overrides=None, static=None):
         response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(), camera=()"
         return response
 
-    for router in (identity.router, trips.router, assistant.router, geo.router):
+    for router in (
+        identity.router,
+        trips.router,
+        assistant.router,
+        geo.router,
+        agency.router,
+        admin.router,
+    ):
         app.include_router(router)
 
     @app.get("/api/health")
