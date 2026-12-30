@@ -1,0 +1,61 @@
+{
+  "pack": "reserve",
+  "today": "2027-04-17",
+  "execution": "local-rules",
+  "caseHash": "3d1865e7ba31f5dc",
+  "catalog": "f313e6e984c01f8f",
+  "engine": "241a9edef0cb59ed",
+  "planner": "5bd03134f324c89a",
+  "notes": "首次保留集转回归后复测。修复情绪闲聊、拒绝范围、上下文补充、天数、客流问法并补齐 4 条北京街巷标签。这个结果只表示已知失败被修复。",
+  "results": [
+    {
+      "policy": "gentle",
+      "scenarios": 27,
+      "turns": 43,
+      "hard": 0,
+      "score": 100,
+      "action": 100,
+      "task": 100,
+      "direction": 100,
+      "questions": 7,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.36,
+      "p95": 6.1
+    },
+    {
+      "policy": "scene",
+      "scenarios": 27,
+      "turns": 43,
+      "hard": 0,
+      "score": 100,
+      "action": 100,
+      "task": 100,
+      "direction": 100,
+      "questions": 7,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.04,
+      "p95": 1.47
+    },
+    {
+      "policy": "direct",
+      "scenarios": 27,
+      "turns": 43,
+      "hard": 0,
+      "score": 71.98,
+      "action": 81.4,
+      "task": 81.4,
+      "direction": 0,
+      "questions": 0,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.05,
+      "p95": 1.56
+    }
+  ],
+  "failures": []
+}
