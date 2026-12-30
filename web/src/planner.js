@@ -91,6 +91,7 @@ export function makePlan(f={},selected=[],options={}){
  const locations=selected.map(here).filter(Boolean)
  const cs=[...new Set([...(options.cities||[]),...locations.map(p=>p.city)])]
  if(!cs.length)cs.push(f.city||'北京')
+ if(cs.length>1&&(f.half||f.days&&Number(f.days)<cs.length))return {error:'这段行程有 '+cs.length+' 座城市。按每天一座城至少要留 '+cs.length+' 天，还要预留城际交通。可以少选一座，或多留几天。'}
  const total=Math.max(cs.length,Math.min(14,Math.floor(Number(f.days)||1)))
  if(total>14)return {error:'先把这次路线分成不超过 14 座城市的一段，才能细排每天的停留。'}
  const days=[],used=[],issues=[]

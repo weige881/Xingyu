@@ -2,7 +2,7 @@ import {st,api,isOnline} from './runtime.js'
 import {localTurn,newChat,addTurn,explicitListen,planWanted} from './dialog.js'
 import {addLive,matchPlaces,here} from './catalog.js'
 const fixedDate='2027-04-17'
-const discreet=/身份证|家庭住址|手机号|我家在|住址|密码|密钥|宿舍楼|不联网|不[要许]外发|仅本地|不用[大模]|先别问|^\s*(停|算了|就这样|不看了|停止|谢谢|结束|不聊了|不用了|不去了|好了|不说)[了。！\s]*$/
+const discreet=/身份证|家庭住址|手机号|我家在|住址|密码|密钥|宿舍楼|不联网|不[要许]外发|仅本地|不用[大模]|先别问|不要代问|不用转交|保留原|不改了|^\s*(停|算了|就这样|不看了|停止|谢谢|结束|不聊了|不用了|不去了|好了|不说)[了。！\s]*$/
 const inspectOnly=new Set(['agency','photo','notice','proposal','evidence','clarify','travel','lookup','preference'])
 const questions={origin:/附近|哪里|从哪|出发|地标|街道/,city:/城市|哪座城|哪儿|哪里/,group:/和谁|一起|自己|一个人|同行/,time:/多久|时间|半天|一天/,pace:/坐|走|慢|歇|散步/,mood:/画面|心情|想|希望|希望|愿意/,scene:/景色|喜欢|想|什么样/}
 function natural(m,s,hint,t){

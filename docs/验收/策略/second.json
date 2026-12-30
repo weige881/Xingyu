@@ -1,0 +1,203 @@
+{
+  "pack": "development",
+  "today": "2027-04-17",
+  "execution": "local-rules",
+  "caseHash": "817f8069b062c3a4",
+  "catalog": "6228902a35d2c4d5",
+  "engine": "0e583c6e345a18f6",
+  "planner": "946b13fc8bf84aa5",
+  "notes": "修订否定词优先、暂停建议和跨城日数检查。七种策略均通过校准集的硬性检查。剩余失败涉及时间、先问什么、改偏好和照片外的非任务识别。",
+  "results": [
+    {
+      "policy": "gentle",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 0,
+      "score": 92.04,
+      "action": 95,
+      "task": 92.5,
+      "direction": 78.57,
+      "questions": 13,
+      "overhead": 1,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 1.03,
+      "p95": 4.23
+    },
+    {
+      "policy": "scene",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 0,
+      "score": 92.04,
+      "action": 95,
+      "task": 92.5,
+      "direction": 78.57,
+      "questions": 13,
+      "overhead": 1,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.94,
+      "p95": 2.11
+    },
+    {
+      "policy": "pace",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 0,
+      "score": 90.59,
+      "action": 95,
+      "task": 91.67,
+      "direction": 71.43,
+      "questions": 13,
+      "overhead": 1,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.9,
+      "p95": 2.03
+    },
+    {
+      "policy": "radius",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 0,
+      "score": 87.7,
+      "action": 95,
+      "task": 90,
+      "direction": 57.14,
+      "questions": 13,
+      "overhead": 1,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.88,
+      "p95": 1.93
+    },
+    {
+      "policy": "company",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 0,
+      "score": 80.46,
+      "action": 95,
+      "task": 85.83,
+      "direction": 21.43,
+      "questions": 13,
+      "overhead": 1,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.86,
+      "p95": 1.99
+    },
+    {
+      "policy": "time",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 0,
+      "score": 80.46,
+      "action": 95,
+      "task": 85.83,
+      "direction": 21.43,
+      "questions": 13,
+      "overhead": 1,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.89,
+      "p95": 1.72
+    },
+    {
+      "policy": "direct",
+      "scenarios": 68,
+      "turns": 120,
+      "hard": 0,
+      "score": 73.28,
+      "action": 83.33,
+      "task": 80.83,
+      "direction": 7.14,
+      "questions": 0,
+      "overhead": 0,
+      "sources": 100,
+      "feasible": 100,
+      "p50": 0.94,
+      "p95": 1.98
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "完整-01",
+      "step": 1,
+      "why": [
+        "动作 listen / recommend",
+        "偏好"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "完整-05",
+      "step": 1,
+      "why": [
+        "条件"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "完整-07",
+      "step": 1,
+      "why": [
+        "时间窗"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "完整-08",
+      "step": 1,
+      "why": [
+        "时间窗"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-01",
+      "step": 2,
+      "why": [
+        "动作 recommend / ask",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-02",
+      "step": 1,
+      "why": [
+        "动作 recommend / ask",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-02",
+      "step": 2,
+      "why": [
+        "动作 ask / recommend",
+        "偏好"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "逐步-03",
+      "step": 2,
+      "why": [
+        "动作 recommend / ask",
+        "追问方向 无"
+      ],
+      "hard": []
+    },
+    {
+      "scenario": "改口-08",
+      "step": 2,
+      "why": [
+        "动作 recommend / proposal"
+      ],
+      "hard": []
+    }
+  ]
+}
