@@ -34,7 +34,7 @@ actions.consult=async({id,q})=>{
  if(!p)return
  const parent=top()
  const short=parent?.type==='short'?parent:null
- const main=q&&st.page==='chat'&&!parent?activeChat():null
+ const main=st.page==='chat'&&!parent?activeChat():null
  const ask=String(short?.q?.trim()||q||'').slice(0,360)
  const d=open('consult',{id,context:uid(),main:main?.id,mainRev:main?.rev,short,question:ask,choices:[],
   topic:defaultTopic(ask),stage:'edit',loading:true,local:!st.server||p.live||st.mode==='demo',label:'文旅代问'})
@@ -152,13 +152,13 @@ actions.permit=async()=>{
   if(!drawer(d))return
   d.result=result;d.stage='result'
   const origin=titleFor(result.recipient)
-  const content=result.result.answer+'\n来源 · '+result.result.source
+  const content=result.result.answer+'\n来源 · '+result.result.source+(result.result.updated?'（'+result.result.updated+'）':'')
   if(d.short&&drawer(d.short)){
    d.short.result={reply:content,origin};d.short.q=d.question;d.short.question=d.question
   }else if(d.main&&d.main===st.chatId&&activeChat()?.rev===d.mainRev&&st.page==='chat'){
    await changeChat(d.main,'turn',s=>{
     if(s.rev!==d.mainRev||!drawer(d))return false
-    addTurn(s,d.question,{kind:'agencyanswer',reply:content,ids:[d.id],origin,env:st.mode})
+    addTurn(s,d.question,{kind:'agencyanswer',reply:content,ids:[d.id],origin,env:st.mode,orgPicks:result.recipient.picks,sourceLink:result.result.url||''})
    })
    if(top()===d){close();paint({bottom:true});return}
   }

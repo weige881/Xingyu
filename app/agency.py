@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from pydantic import Field
 
 from .assistant import mask
-from .core import CATALOG, CITIES, audit, compact, fail, missing, now, require, session, token
+from .core import CATALOG, CITIES, audit, compact, fail, missing, now, require, session, today, token
 from .gateway import ServiceError, clean, online
 from .identity import capabilities
 from .schema import ID, PlaceID, Short, Strict
@@ -178,6 +178,15 @@ def read_staff(request: Request):
         return {
             "org": dashboard(row),
             "stats": stats(c, row["id"]) if row and row["state"] == "verified" else [],
+            "samples": [
+                dict(entry)
+                for entry in c.execute(
+                    "SELECT day, version, topic, calls FROM sample_consults WHERE org=? ORDER BY day DESC, version DESC, topic LIMIT 60",
+                    (row["id"],),
+                )
+            ]
+            if row and row["state"] == "verified"
+            else [],
             "targets": targets(db) if row and row["state"] == "verified" else [],
         }
 
@@ -558,4 +567,12 @@ async def finish(data: Decision, request: Request):
     result = await invoke(
         request.app.state.gateway, data.org, config, payload(p, data.question, data.topic), p
     )
+    if info["sample"] and data.org != SAMPLE_ID:
+        # 演练回执按机构与主题汇总，永远不进入真实服务的用量或咨询指标。
+        with db.connect(True) as c:
+            c.execute(
+                """INSERT INTO sample_consults VALUES(?,?,?,?,1)
+                ON CONFLICT(day,org,version,topic) DO UPDATE SET calls=calls+1""",
+                (today(), data.org, info["version"], data.topic),
+            )
     return {"sent": not info["sample"], "recipient": info, "result": result}

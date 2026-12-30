@@ -1,5 +1,5 @@
 import {st,actions,dialogs,views,forms,activeChat,begin,close,clearLayers,top,navigate,esc,mobile,open,paint,toast,changeChat,save,library,api,showError,profile,packed,$,$$,dayTime,serial} from './runtime.js'
-import {I,B,IB,logo,badge,modeButton,avatar,photograph,credit,heart,cityBadge,sheet,select,choiceDict,submit,empty,spin,confirmDialog,factsDisplay,chips} from './ui.js'
+import {I,B,IB,link,logo,badge,modeButton,avatar,photograph,credit,heart,cityBadge,sheet,select,choiceDict,submit,empty,spin,confirmDialog,factsDisplay,chips} from './ui.js'
 import {here,prompts,matchPlaces,labels,deep,cityNames} from './catalog.js'
 import {composer,people} from './home.js'
 import {locationCard,sources,placeTools} from './places.js'
@@ -48,6 +48,12 @@ function replyContent(m,s,last){
  if(m.kind==='lookup')return `<div class="row">${B('mode',I('Globe2',16)+'运行模式','btn small')+B('findcity',I('Compass',15)+'探索'+esc(m.city),'btn small soft',{city:m.city})}</div>`
  if(!p)return ''
  if(m.kind==='agency')return `<div class="row wrap-row">${B('consult',I('Building2',16)+'查看代问内容','btn soft small',{id:p.id,q:m.request})}${B('nothanks','先不用','btn small',{id:p.id})}</div>`
+ if(m.kind==='agencyanswer'){
+  const suggestions=(m.orgPicks||[]).map(here).filter(Boolean)
+  return (m.sourceLink?link(m.sourceLink,'查看机构提供的原始资料'):'')+
+   (suggestions.length?'<div class="chipbox"><span class="fine">机构推荐</span>'+suggestions.map(x=>B('place',esc(x.name),'chip',{id:x.id})).join('')+'</div>':'')+
+   '<p class="fine">机构答复不会替你修改行程。开放、预约信息请以最新公告为准。</p>'
+ }
  if(m.kind==='evidence')return sources(p,true)
  const detail=['details','travel'].includes(m.kind)
  const mute=st.lib.profile.deniedAreas.includes(p.city+' · '+p.district)

@@ -91,6 +91,8 @@ function configCard(data){
 
 function studio(d){
  const o=d.org,x=o.draft
+ const simulated=d.samples||[]
+ const sampleTable=table(['日期','版本','主题','模拟次数'],simulated.map(s=>[esc(s.day),'v'+s.version,esc(s.topic),s.calls]),'发布后，旅客确认的本机模拟咨询会按主题汇总。')
  const statsView=table(['日期','状态','授权咨询','平均耗时'],d.stats.map(s=>[esc(s.day),esc(s.status),s.calls,Math.round(s.ms)+' ms']),'没有真实咨询。模拟和测试请求不会计入。')
  const status=`<div class="stack">
  <ol class="steps">${[['保存草稿',!!x],['测试通过',!!x&&o.tested===o.revision],['平台复核',!!x&&o.approved===o.revision],['发布上线',!!x&&o.version===o.revision]].map(([t,ok])=>`<li class="${ok?'done':''}">${I(ok?'CircleCheck':'CircleDot',17)}${t}</li>`).join('')}</ol>
@@ -100,7 +102,8 @@ function studio(d){
  </div>`
  return `<div class="two-cols">${configCard(d)}<div class="stack">${card('测试与发布',status,tag(statusText[o.status]||'待配置'))}
  ${o.published?card('已发布版本',plain(o.published.intro)+'<div class="chipbox">'+o.published.topics.map(t=>tag(t)).join('')+'</div>',tag('v'+o.version)):''}
- ${card('仅本机构的咨询统计',statsView)}
+ ${o.published?.type==='sample'||simulated.length?card('本机演练记录','<div class="sample-stats">'+sampleTable+'</div>'+plain('仅汇总本机构已获得确认的模拟咨询。测试、拒绝和未发送的预览均不计入。'),tag('模拟')):''}
+ ${card('仅本机构的真实咨询统计',statsView)}
  ${card('接入协议',plain('仅接受核准 HTTPS POST 目标。请求为 JSON，包含 place、city、district、topic 与 question 五项。答复必需 answer 和 source 两段纯文本。可选 url、updated 和 applicable。响应超时、动作指令、空答复均无法发布。'))}</div></div>`
 }
 views.staff=()=>{

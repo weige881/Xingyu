@@ -104,6 +104,9 @@ def test_apply_authority_and_mock_stats(app):
     ok = finish(guest, preview(guest, msg)).json()
     assert not ok["sent"] and ok["recipient"]["sample"]
     assert not t.get("/api/staff").json()["stats"]
+    samples = t.get("/api/staff").json()["samples"]
+    assert len(samples) == 1 and samples[0]["topic"] == "历史文化" and samples[0]["calls"] == 1
+    assert set(samples[0]) == {"day", "topic", "calls", "version"}
     for revision, reason in enumerate(("timeout", "empty", "format"), start=2):
         assert draft(t, revision - 1, {**CONFIG, "simulation": reason}).status_code == 200
         assert run_test(t, revision).status_code == 503
@@ -113,6 +116,8 @@ def test_apply_authority_and_mock_stats(app):
     other = client(app)
     signup(other, "第二家样例")
     assert other.get("/api/staff").json()["org"] is None
+    assert not other.get("/api/staff").json()["samples"]
+    assert t.get("/api/staff").json()["samples"] == samples
     assert publish(other, 1).status_code == 404
     assert review(op, ident, "suspend", 4).status_code == 200
     assert guest.post("/api/consult/prepare", json=msg).status_code == 409

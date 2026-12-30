@@ -347,6 +347,9 @@ async function organizations(){
  await user.locator('.sheet').waitFor({state:'detached'})
  assert.match(await user.locator('.turn .author').last().innerText(),/模拟/)
  assert.equal(await user.locator('.turn').count(),3)
+ await click(org,'loadportal')
+ await wait(org,'.sample-stats tbody tr td:nth-child(4)')
+ assert.equal(await txt(org,'.sample-stats tbody tr td:nth-child(4)'),'1')
  await a.close();await b.close();await g.close()
  check('P15+19+20+22','机构角色申请、草稿测试复核发布、授权拒绝、模拟回执、来源权重回滚与管理页')
 }
