@@ -4,7 +4,7 @@ import {here,searchPlaces,citiesMeta,locate,km,destination,labels} from './catal
 import {mapPanel,point} from './map.js'
 import {makePlan,schedule,suggest,diffPlans,fmt,span,dateAdd,dayLabel,transportNames,legOptions,railRoute} from './planner.js'
 import {newChat,addTurn,currentFacts,uid} from './dialog.js'
-import {manual,accept,propose,saveCopy,shareContent,sharedPlan,publicLink} from './state.js'
+import {manual,accept,propose,saveCopy,shareContent,sharedPlan,publicLink,routeOrigin} from './state.js'
 import {downloadImage,downloadICS} from './export.js'
 
 const expense=r=>r.unknown?'已知预留 ¥'+r.budget+' · '+r.unknown+' 处待核':'地点预留 ¥'+r.budget
@@ -73,7 +73,7 @@ function dayContents(plan,index,editable=false){
  ${B('transport',I(modes[plan.move],15)+transportNames[plan.move],'small btn')}
  ${B('weather',I('CloudSun',15)+'天气','small btn',{city:d.city})}</div>
  ${index===0?`<div class="row between origin">
- ${B('origin',I('MapPin',15)+esc(plan.origin||'设置出发地')+I('PenLine',14),'inline')}
+ ${B('origin',I('MapPin',15)+esc(routeOrigin(activeChat())||'设置出发地')+I('PenLine',14),'inline')}
  ${B('directions','前往首站'+I('ArrowRight',15),'inline',{id:ids[0],from:'route'})}</div>`:''}`:''}
  <ol class="stop-list">${d.rows.map((row,i)=>stopLine(row,index,i,d.rows.length,editable)).join('')}</ol>
  ${editable?B('chooseadd',I('Plus',16)+'再加一站','btn add-stop',{day:index}):''}
@@ -214,7 +214,7 @@ Object.assign(actions,{
  },
  saveplan:async()=>{
   const plan=activeChat()?.plan
-  if(plan){await library(lib=>saveCopy(lib,plan));toast(st.user?'已收藏这版路线。':'已临时收藏，刷新后会清空。')}
+  if(plan){const copy={...plan,origin:routeOrigin(activeChat())};await library(lib=>saveCopy(lib,copy));toast(st.user?'已收藏这版路线。':'已临时收藏，刷新后会清空。')}
  },
  saveview:async()=>{
   const p=top().plan
@@ -229,7 +229,7 @@ dialogs.duration=d=>{
  const x=activeChat().plan.days[d.day].stops[d.index]
  return editor(here(x.id).name,'<label>停留分钟数<input name="minutes" type="number" min="10" max="480" step="1" required value="'+x.minutes+'"></label>')
 }
-dialogs.origin=()=>editor('修改出发地','<label>公开地标或车站<input name="origin" maxlength="42" placeholder="留空可清除" value="'+esc(activeChat().plan.origin)+'"></label><p class="fine">出发地只影响前往第一站的建议。时间表从到达首站开始。</p>')
+dialogs.origin=()=>editor('修改出发地','<label>公开地标或车站<input name="origin" maxlength="42" placeholder="留空可清除" value="'+esc(routeOrigin(activeChat()))+'"></label><p class="fine">出发地只影响前往第一站的建议。时间表从到达首站开始。</p>')
 dialogs.starttime=d=>editor('调整首站到达时间','<input aria-label="首站时间" type="time" required name="start" value="'+fmt(activeChat().plan.days[d.day].start)+'">')
 dialogs.plandate=()=>editor('设置出发日期','<label>首日日期<input type="date" name="date" required value="'+esc(activeChat().plan.date||dateAdd(''))+'"></label><p class="fine">使用北京时间。行程日期与地图、日历和行程长图共用。</p>')
 dialogs.transport=()=>editor('整段行程如何接驳',select('move',transportNames,activeChat().plan.move,'交通方式')+'<p class="fine">更改后会重新估算所有路段，已选的单段交通回执需要重新查询。</p>')
@@ -293,8 +293,8 @@ actions.compareleg=({day,index})=>{
  editSheet('compareleg',{day:d,index:i,start:stops[i-1].id,end:stops[i].id,size:'wide'})
 }
 actions.directions=({id,from})=>{
- const a=activeChat(),p=a?.plan
- const landmark=from==='route'?p?.origin:st.page==='chat'?a?.facts?.origin:''
+ const a=activeChat()
+ const landmark=from==='route'||st.page==='chat'?routeOrigin(a):''
  open('compareleg',{end:id,landmark:landmark||'',size:'wide'})
 }
 dialogs.compareleg=d=>{

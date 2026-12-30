@@ -66,7 +66,7 @@ Object.assign(actions,{
   const {target,selectCity}=top()
   if(selectCity){close();selectCity(city);return}
   if(target==='home')st.picks.city=city
-  else{Object.assign(st.filter,{city,theme:null,q:'',limit:12,liveOnly:null,searchID:'',issue:''});st.active='';st.devicePos=null}
+  else{Object.assign(st.filter,{city,theme:null,q:'',origin:'',radius:'',limit:12,liveOnly:null,searchID:'',issue:''});st.active='';st.devicePos=null}
   close(1,true)
  },
  choosepeople:({value})=>{st.picks.company=value;close(1,true)},

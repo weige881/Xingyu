@@ -220,7 +220,7 @@ Object.assign(actions,{
  }
 })
 forms.find=({q})=>{
- const f=st.filter
+ const f=st.filter,oldCity=f.city
  resetResults()
  const hits=findCities(q)
  if(hits.length===1){
@@ -230,6 +230,7 @@ forms.find=({q})=>{
  }
  const named=matchPlaces(q).flatMap(g=>g.places)
  if(named.length===1)f.city=named[0].city
+ if(f.city!==oldCity){f.origin='';f.radius='';st.devicePos=null}
  f.q=q.trim();f.theme=null
  if(f.q)f.tag=''
  paint()

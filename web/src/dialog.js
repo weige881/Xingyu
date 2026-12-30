@@ -30,6 +30,7 @@ export function editFields(s,fields){
   const clear=v==null||v===''||Array.isArray(v)&&!v.length
   if(clear){delete s.facts[k];if(!s.declined.includes(k))s.declined.push(k)}
   else{s.facts[k]=v;s.declined=s.declined.filter(x=>x!==k)}
+  if(k==='origin'&&clear)s.proposal=null
   if(k==='company'&&v!=='亲子'&&s.facts.tags?.includes('family'))s.facts.tags=s.facts.tags.filter(t=>t!=='family')
   if(k==='city'){
    if(s.cities[0]!==v){s.focus='';s.lastIds=[];s.prevFocus='';s.photoIds=[]}

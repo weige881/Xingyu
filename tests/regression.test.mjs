@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {newChat,localTurn} from '../web/src/dialog.js'
 import {here,findCities,locate} from '../web/src/catalog.js'
 import {railRoute,schedule} from '../web/src/planner.js'
-import {accept} from '../web/src/state.js'
+import {accept,routeOrigin} from '../web/src/state.js'
 const trial=(city='北京')=>{
  const s=newChat(city)
  return [s,text=>localTurn(s,text,{today:'2027-04-17'})]
@@ -188,4 +188,19 @@ test('P08+13+18 · 比较同城地点、口语预算、天气补问与车站',()
  y('周末一家三口，预算500，帮我排个北京一日游')
  assert.equal(r.facts.company,'家人');assert.equal(r.plan.budget,166)
  assert.equal(a.plan.days.length,1)
+})
+
+test('P12 · 清除出发地后，交通、收藏与后续问答不能再借用行程快照中的旧值',()=>{
+ const [s,t]=trial()
+ t('从五道口出发，围绕紫竹院安排一天')
+ assert.equal(routeOrigin(s),'五道口')
+ const original=structuredClone(s.plan)
+ t('看看雨天备选')
+ t('删除出发地')
+ assert.equal(routeOrigin(s),'')
+ assert.equal(s.proposal,null)
+ assert.doesNotMatch(t('怎么去第一站').reply,/五道口/)
+ assert.deepEqual(s.plan,original)
+ t('我从西土城出发')
+ assert.equal(routeOrigin(s),'西土城')
 })

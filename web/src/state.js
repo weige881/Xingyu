@@ -2,6 +2,10 @@ import {currentFacts,parseFacts,emptyProfile,addTurn,editFields,uid,factsTitle} 
 import {here,labels,installed,cityNames} from './catalog.js'
 import {suggest,diffPlans} from './planner.js'
 
+// 会话中撤回的起点优先于旧快照。清空想法不改变原站序和时间。
+export function routeOrigin(s){
+ return !s||s.declined?.includes('origin')?'':s.facts?.origin??s.plan?.origin??''
+}
 export function emptyLibrary(){
  return {profile:emptyProfile(),bookmarks:[],copies:[],live:[],rev:0}
 }
