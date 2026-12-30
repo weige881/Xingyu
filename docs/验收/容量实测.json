@@ -1,0 +1,312 @@
+{
+  "date_beijing": "2026-12-31",
+  "code": "dce86a4",
+  "site": "1.0.0",
+  "os": "Windows x64",
+  "python": "3.13.18",
+  "fixture": "tests/serve_fixture.py",
+  "rounds": "Two logical processors by process affinity, new temporary DB per run. No live third-party APIs. RSS and private bytes in MiB, p50, p95 and max in ms. Each client sends requests sequentially. Registration batches use distinct synthetic identities. Every save creates a separate short two-stop plan.",
+  "network": "Chrome on loopback, Windows system fonts. transferSize after hero and fonts ready plus 1.5s. No scroll.",
+  "browser": [
+    {
+      "width": 1440,
+      "height": 900,
+      "first": true,
+      "total": 3838627,
+      "count": 17
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "first": false,
+      "total": 924491,
+      "count": 17
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "first": true,
+      "total": 3838627,
+      "count": 17
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "first": false,
+      "total": 924491,
+      "count": 17
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "first": true,
+      "total": 3568963,
+      "count": 15
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "first": false,
+      "total": 924491,
+      "count": 15
+    }
+  ],
+  "backend": [
+    {
+      "logical": 2,
+      "db_KiB": 164.0,
+      "overall_peak_rss": 575.7,
+      "stages": [
+        {
+          "name": "idle",
+          "peak_rss": 60.1,
+          "peak_private": 44.1,
+          "cpu_s": 0.016
+        },
+        {
+          "name": "guest-init20",
+          "seconds": 0.902,
+          "n": 200,
+          "p50": 81,
+          "p95": 147,
+          "max": 184,
+          "rate": 221.7,
+          "peak_rss": 63.4,
+          "peak_private": 48.3,
+          "cpu_s": 0.938
+        },
+        {
+          "name": "register1",
+          "seconds": 0.141,
+          "n": 1,
+          "p50": 141,
+          "p95": 141,
+          "max": 141,
+          "rate": 7.1,
+          "peak_rss": 127.2,
+          "peak_private": 111.9,
+          "cpu_s": 0.203
+        },
+        {
+          "name": "register4",
+          "seconds": 0.493,
+          "n": 4,
+          "p50": 458,
+          "p95": 490,
+          "max": 490,
+          "rate": 8.1,
+          "peak_rss": 319.4,
+          "peak_private": 304.6,
+          "cpu_s": 0.891
+        },
+        {
+          "name": "register8",
+          "seconds": 0.994,
+          "n": 8,
+          "p50": 930,
+          "p95": 991,
+          "max": 991,
+          "rate": 8.0,
+          "peak_rss": 575.6,
+          "peak_private": 561.7,
+          "cpu_s": 1.734
+        },
+        {
+          "name": "save8",
+          "seconds": 0.653,
+          "n": 64,
+          "p50": 13,
+          "p95": 232,
+          "max": 492,
+          "rate": 97.9,
+          "peak_rss": 63.7,
+          "peak_private": 48.4,
+          "cpu_s": 0.484
+        },
+        {
+          "name": "signed-read8",
+          "seconds": 0.337,
+          "n": 64,
+          "p50": 37,
+          "p95": 65,
+          "max": 73,
+          "rate": 190.0,
+          "peak_rss": 63.7,
+          "peak_private": 48.4,
+          "cpu_s": 0.547
+        }
+      ]
+    },
+    {
+      "logical": 2,
+      "db_KiB": 164.0,
+      "overall_peak_rss": 575.3,
+      "stages": [
+        {
+          "name": "idle",
+          "peak_rss": 60.3,
+          "peak_private": 44.4,
+          "cpu_s": 0.016
+        },
+        {
+          "name": "guest-init20",
+          "seconds": 0.906,
+          "n": 200,
+          "p50": 81,
+          "p95": 133,
+          "max": 185,
+          "rate": 220.6,
+          "peak_rss": 63.0,
+          "peak_private": 47.6,
+          "cpu_s": 0.766
+        },
+        {
+          "name": "register1",
+          "seconds": 0.143,
+          "n": 1,
+          "p50": 143,
+          "p95": 143,
+          "max": 143,
+          "rate": 7.0,
+          "peak_rss": 126.8,
+          "peak_private": 111.9,
+          "cpu_s": 0.203
+        },
+        {
+          "name": "register4",
+          "seconds": 0.499,
+          "n": 4,
+          "p50": 471,
+          "p95": 493,
+          "max": 493,
+          "rate": 8.0,
+          "peak_rss": 318.9,
+          "peak_private": 304.7,
+          "cpu_s": 0.859
+        },
+        {
+          "name": "register8",
+          "seconds": 0.945,
+          "n": 8,
+          "p50": 901,
+          "p95": 945,
+          "max": 945,
+          "rate": 8.5,
+          "peak_rss": 575.2,
+          "peak_private": 561.7,
+          "cpu_s": 1.719
+        },
+        {
+          "name": "save8",
+          "seconds": 0.52,
+          "n": 64,
+          "p50": 16,
+          "p95": 137,
+          "max": 362,
+          "rate": 123.2,
+          "peak_rss": 63.3,
+          "peak_private": 48.0,
+          "cpu_s": 0.453
+        },
+        {
+          "name": "signed-read8",
+          "seconds": 0.329,
+          "n": 64,
+          "p50": 38,
+          "p95": 59,
+          "max": 70,
+          "rate": 194.3,
+          "peak_rss": 63.6,
+          "peak_private": 48.0,
+          "cpu_s": 0.516
+        }
+      ]
+    },
+    {
+      "logical": 2,
+      "db_KiB": 164.0,
+      "overall_peak_rss": 575.6,
+      "stages": [
+        {
+          "name": "idle",
+          "peak_rss": 60.2,
+          "peak_private": 44.2,
+          "cpu_s": 0.016
+        },
+        {
+          "name": "guest-init20",
+          "seconds": 0.916,
+          "n": 200,
+          "p50": 82,
+          "p95": 146,
+          "max": 179,
+          "rate": 218.3,
+          "peak_rss": 64.0,
+          "peak_private": 48.8,
+          "cpu_s": 0.875
+        },
+        {
+          "name": "register1",
+          "seconds": 0.142,
+          "n": 1,
+          "p50": 142,
+          "p95": 142,
+          "max": 142,
+          "rate": 7.0,
+          "peak_rss": 127.1,
+          "peak_private": 112.8,
+          "cpu_s": 0.219
+        },
+        {
+          "name": "register4",
+          "seconds": 0.511,
+          "n": 4,
+          "p50": 479,
+          "p95": 504,
+          "max": 504,
+          "rate": 7.8,
+          "peak_rss": 319.4,
+          "peak_private": 305.6,
+          "cpu_s": 0.906
+        },
+        {
+          "name": "register8",
+          "seconds": 1.023,
+          "n": 8,
+          "p50": 955,
+          "p95": 1019,
+          "max": 1019,
+          "rate": 7.8,
+          "peak_rss": 575.6,
+          "peak_private": 562.6,
+          "cpu_s": 1.859
+        },
+        {
+          "name": "save8",
+          "seconds": 1.092,
+          "n": 64,
+          "p50": 13,
+          "p95": 595,
+          "max": 934,
+          "rate": 58.6,
+          "peak_rss": 63.9,
+          "peak_private": 48.6,
+          "cpu_s": 0.422
+        },
+        {
+          "name": "signed-read8",
+          "seconds": 0.345,
+          "n": 64,
+          "p50": 36,
+          "p95": 63,
+          "max": 78,
+          "rate": 185.6,
+          "peak_rss": 63.9,
+          "peak_private": 48.6,
+          "cpu_s": 0.531
+        }
+      ]
+    }
+  ],
+  "all_requests_succeeded": true
+}
