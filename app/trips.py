@@ -90,7 +90,7 @@ def transition(old, chat, action):
     elif action == "manual":
         if new["version"] != prev["version"] + 1 or not new["manual"] or chat.proposal:
             conflict()
-    elif prev != new:
+    elif Plan.model_validate(prev).model_dump() != new:
         conflict()
 
 

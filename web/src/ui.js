@@ -48,7 +48,7 @@ export function factsDisplay(k,v){
  if(k==='tags'||k==='blockTags')return (v||[]).map(x=>labels[x]||x).join('、')
  if(k==='budget')return v+' 元'
  if(k==='days')return v+' 天'
- if(k==='start')return fmt(v)
+ if(k==='start'||k==='finishBy')return fmt(v)
  if(k==='move')return transportNames[v]
  if(k==='radius')return v+' 公里'
  return v

@@ -61,6 +61,8 @@ class Plan(PublicPlan):
     origin: Short
     notes: list[Annotated[str, StringConstraints(max_length=240)]] = Field(max_length=15)
     manual: bool
+    finishBy: int | None = Field(default=None, ge=0, lt=1440)
+    limitMinutes: int | None = Field(default=None, ge=1, le=1440)
 
 
 class Proposal(Strict):
@@ -237,6 +239,8 @@ def validate_chat(chat):
         "date",
         "budget",
         "start",
+        "limitMinutes",
+        "finishBy",
         "move",
         "half",
         "tags",

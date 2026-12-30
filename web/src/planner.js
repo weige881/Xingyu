@@ -87,6 +87,7 @@ export function why(p,f){
  const distance=at&&p.xy&&!p.live?`距${f.origin}直线约 ${km(at,p.xy).toFixed(1)} 公里。`:''
  return (hits.length?'符合你想要的「'+hits.slice(0,2).join('、')+'」。':'')+distance+(p.detail||p.title)
 }
+const cityTime=city=>city+'这段可用时间与建议游览时段冲突，至少留十分钟停留。可以换个时间或改选其他地点。'
 export function makePlan(f={},selected=[],options={}){
  const locations=selected.map(here).filter(Boolean)
  const cs=[...new Set([...(options.cities||[]),...locations.map(p=>p.city)])]
@@ -94,11 +95,14 @@ export function makePlan(f={},selected=[],options={}){
  if(cs.length>1&&(f.half||f.days&&Number(f.days)<cs.length))return {error:'这段行程有 '+cs.length+' 座城市。按每天一座城至少要留 '+cs.length+' 天，还要预留城际交通。可以少选一座，或多留几天。'}
  const total=Math.max(cs.length,Math.min(14,Math.floor(Number(f.days)||1)))
  if(total>14)return {error:'先把这次路线分成不超过 14 座城市的一段，才能细排每天的停留。'}
+ if(f.finishBy!=null&&f.start!=null&&f.finishBy<=f.start)return {error:'最晚结束时间早于或等于首站时间。请换成同一天内更宽松的时段，或分两天来排。'}
+ if(f.limitMinutes!=null&&f.limitMinutes<10)return {error:'这段时间太短，连一站也很难从容地逛完。可以至少留十分钟，或先看看照片。'}
  const days=[],used=[],issues=[]
+ let credit=f.budget??null
  const isSlow=f.pace==='慢慢来'||['父母','长辈','亲子'].includes(f.company)
  for(let i=0;i<total;i++){
   const city=cs[Math.floor(i*cs.length/total)], arrive=i>0&&days.at(-1).city!==city
-  const prefs={...f,city,date:f.date?dateAdd(f.date,i):'',origin:i===0?f.origin:''}
+  const prefs={...f,city,budget:credit,date:f.date?dateAdd(f.date,i):'',origin:i===0?f.origin:''}
   const places=rankPlaces(prefs,null,used)
   const queued=locations.filter(p=>p.city===city&&!used.includes(p.id))
   const desired=options.fixed?queued.length:Math.max(queued.length,f.half||arrive?2:isSlow?(f.days?4:3):f.days?(f.pace==='多逛逛'?6:5):3)
@@ -106,27 +110,33 @@ export function makePlan(f={},selected=[],options={}){
   const stops=[]
   while(stops.length<count){
    const near=here(stops.at(-1)?.id)
-   const p=queued.shift()||(!options.fixed&&(near?rankPlaces(prefs,near,used)[0]:places[0]))
+   const p=queued.shift()||(!options.fixed&&(near?rankPlaces({...prefs,budget:credit},near,used)[0]:places[0]))
    if(!p||!Number.isFinite(score(p,prefs)))break
    if(!options.fixed&&near&&km(near.xy,p.xy)>20&&stops.length>1)break
    if(stops.length>=3&&!queued.length&&!options.fixed&&!locations.includes(p)&&stops.reduce((m,x)=>m+x.minutes+20,0)>=370)break
    stops.push({id:p.id,minutes:(p.stay||50)+(isSlow&&!options.fixed?10:0)})
    used.push(p.id)
+   if(credit!=null)credit=Math.max(0,credit-(p.budget||0))
   }
   if(!stops.length){issues.push(city);break}
-  const start=f.start??(arrive||f.half==='下午'?840:f.half==='晚上'?1080:540)
+  const start=f.start??(arrive||f.half==='下午'?840:f.half==='晚上'?1080:f.finishBy&&f.finishBy<=540?Math.max(0,f.finishBy-90):540)
   days.push({city,stops,start,transfer:arrive})
  }
  if(issues.length)return {error:`${issues[0]}符合这些条件的已核验地点暂时不足，无法排满 ${total} 天。可减少天数、放宽限制，或联网补充地点。`}
  if(locations.some(p=>!used.includes(p.id)))return {error:'指定地点与天数、预算或排除条件冲突，暂时没有改动路线。可减少指定站点或增加天数。'}
- const plan={title:cs.join(' · ')+' · '+(f.half&&total===1?f.half==='半天'?'半日':f.half:total+' 日')+(isSlow?'慢游':'漫游'),date:f.date||'',days,version:0,move:f.move||'mixed',budget:f.budget??null,origin:f.origin||'',company:f.company||'',pace:f.pace||'自在',notes:[],manual:false}
+ const plan={title:cs.join(' · ')+' · '+(f.half&&total===1?f.half==='半天'?'半日':f.half:total+' 日')+(isSlow?'慢游':'漫游'),date:f.date||'',days,version:0,move:f.move||'mixed',budget:f.budget??null,origin:f.origin||'',company:f.company||'',pace:f.pace||'自在',finishBy:f.finishBy??null,limitMinutes:f.limitMinutes??null,notes:[],manual:false}
  if(f.half&&total===1&&days[0].stops.length>2)plan.notes.push('半日里安排了多处指定地点，请检查总时长。')
  if(f.extra)plan.notes.push('本次还希望'+String(f.extra).slice(0,150)+'，未核实的条件请再确认。')
  for(const [i,d] of plan.days.entries()){
   const first=here(d.stops[0].id)
   if(f.start==null&&first?.window&&d.start<first.window[0])d.start=first.window[0]
   if(options.fixed)continue
-  const maxDuration=f.half?(f.half==='晚上'?230:260):isSlow?415:505
+  const maxDuration=Math.min(f.limitMinutes??Infinity,(f.finishBy??1440)-d.start,f.half?(f.half==='晚上'?230:260):isSlow?415:505)
+  if(maxDuration<10)return {error:cityTime(d.city)}
+  if(d.stops[0].minutes>maxDuration&&d.stops.length>=1&&maxDuration>=Math.min(20,d.stops[0].minutes)){
+   d.stops[0].minutes=maxDuration
+   plan.notes.push('第 '+(i+1)+' 天按可用时间缩短首站停留，建议只逛其中一段。')
+  }
   for(let j=d.stops.length-1;j>0;j--){
    const rows=schedule(plan).days[i].rows
    const row=rows[j]
@@ -134,6 +144,7 @@ export function makePlan(f={},selected=[],options={}){
    if(row.warn.length||row.end-d.start>maxDuration)d.stops.splice(j,1)
   }
  }
+ if(f.finishBy!=null||f.limitMinutes)plan.notes.push('从首站开始'+(f.limitMinutes?'每天最多 '+span(f.limitMinutes):'')+(f.finishBy!=null?'，最晚 '+fmt(f.finishBy)+' 结束':'')+'。请另留来回路程。')
  if(!f.date)plan.notes.push('未指定日期，按相对天数规划。')
  if(f.start==null)plan.notes.push('首站时间可在行程中修改。')
  if(cs.length>1)plan.notes.push('跨城当日只预留接驳时间，不代表真实车次、票价或已经到达。')
@@ -163,6 +174,7 @@ export function schedule(plan){
    const start=next,end=start+minutes
    if(p.window&&(start<p.window[0]||end>p.window[1]))warn.push('超出建议游览时段，请核对开放时间')
    if(plan.date&&p.tags.includes('mon')&&new Date(dateAdd(plan.date,i)+'T12:00:00+08:00').getUTCDay()===1)warn.push('周一可能闭馆，先确认开放')
+   if(plan.finishBy!=null&&end>plan.finishBy||plan.limitMinutes&&end-d.start>plan.limitMinutes)warn.push('超出可用时间，建议缩短或减少一站')
    if(end>1440)warn.push('跨过午夜，需要减站或提前出发')
    if(k>0&&leg?.dist>30)warn.push('两站相距较远，建议另排一天')
    for(const msg of warn)conflicts.push('第 '+(i+1)+' 天 · '+p.name+' '+msg)

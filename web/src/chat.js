@@ -292,6 +292,8 @@ dialogs.ideas=d=>{
  <label>天数<input type="number" min="1" max="14" step="1" name="days" placeholder="1–14 天" value="${esc(f.days)}"></label>
  <label>时段${select('half',{'':'不限',...choiceDict(['半天','上午','下午','晚上'])},f.half)}</label>
  <label>首站时间<input name="start" type="time" value="${f.start!=null?fmt(f.start):''}"></label>
+ <label>最晚结束<input name="finishBy" type="time" value="${f.finishBy!=null?fmt(f.finishBy):''}"></label>
+ <label>每天可用分钟<input name="limitMinutes" type="number" value="${esc(f.limitMinutes)}" min="10" max="1440" step="1" placeholder="例如 120"></label>
  <label>节奏${select('pace',{'':'随意',...choiceDict(['慢慢来','自在','多逛逛'])},f.pace)}</label>
  <label>交通${select('move',{'':'暂不指定',...transportNames},f.move)}</label></div>
  <label>想要的体验</label>${tagChoices(f.tags)}
@@ -306,6 +308,7 @@ forms.ideas=async(data,form)=>{
  const raw=new FormData(form)
  const changes={...data,city:data.city.trim().replace(/市$/,''),origin:data.origin.trim(),
   budget:data.budget!==''?Number(data.budget):'',tags:raw.getAll('tags'),blockTags:raw.getAll('blockTags'),
+  limitMinutes:data.limitMinutes?Number(data.limitMinutes):'',finishBy:data.finishBy?Number(data.finishBy.slice(0,2))*60+Number(data.finishBy.slice(3)):'',
   days:data.days?Number(data.days):'',start:data.start?Number(data.start.slice(0,2))*60+Number(data.start.slice(3)):''
  }
  if(changes.tags.some(k=>changes.blockTags.includes(k)))return toast('有一项同时选了喜欢和避开，请确认一下。')
