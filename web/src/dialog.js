@@ -211,7 +211,9 @@ export function localTurn(s,raw,options={}){
  const rating=/评分|打分|几分|评价|口碑|怎么样|靠谱吗|来源|出处/.test(t)
  const adjustment=Boolean(existing&&/停留|第.{1,2}站|慢一点|松一点|轻松一点|别太赶|走少点|下雨|换个室内|雨天/.test(t))
  const personal=/和家人|带爸妈|带父母|和朋友|家里人|和同学|和孩子|带孩子|亲子|我自己|一个人|独行|就我|独自|预算|出发地|不想说位置|起点|删除|改口|我喜欢|我偏爱|我平时|我经常|我通常|偏好|更喜欢|我一般/.test(t)
- const takingAction=explicit||wantsPhoto||navigating||rating||adjustment||/改成|取消|删掉|下雨|调整|换掉|备选|删去|雨天|替换|去掉/.test(t)
+ const detailQuery=/安静吗|人[多少]吗|拥挤|人流|有座|座位|坐[一坐会]|能坐|适合.*吗|适不适合|能不能|开[门放]|营业|闭馆|几点|门票|票价|多少钱|收费|免费吗|要钱吗|要不要预约|预约|有什么|有什么好玩|要多久|逛多久|停留多久|值得吗|无障碍|厕所|卫生间|入口|需要注意|下雨能去|可以带|有[没无]有|介绍一下|哪里好/.test(t)
+ const intentional=options.signal&&['recommend','explore','detail'].includes(options.signal.action)&&/要|来|给|想|去哪|哪里|找|求|附近|出行|出门|周末|度假|景色|放松|旅行|打算/.test(t)&&!explicitListen(t)
+ const takingAction=explicit||wantsPhoto||navigating||rating||adjustment||intentional||detailQuery&&s.focus||/改成|取消|删掉|下雨|调整|换掉|备选|删去|雨天|替换|去掉/.test(t)
  if(stop.test(t)){
   s.waiting='';s.asked=[];s.photoIds=[];s.quiet=true
   return finish({mode:'non_task',kind:'listen',reply:/谢/.test(t)?'不客气，祝你今天过得舒服。':'好，先停在这儿。'})
@@ -243,7 +245,7 @@ export function localTurn(s,raw,options={}){
  if(/从.+(?:出发|前往|去)/.test(t)&&cityNamesHit.length>1&&!/再去|然后去|跨城/.test(t))directCities=cityNamesHit.slice(1)
  const parsed=parseFacts(t,s,{today:options.today},directCities)
  const wait=s.waiting
- if(options.signal?.city&&cityNames.includes(options.signal.city)&&!directCities.length&&!s.facts.city&&!s.declined.includes('city'))parsed.changes.city=options.signal.city
+ if(options.signal?.city&&t.includes(options.signal.city)&&cityNames.includes(options.signal.city)&&!directCities.length&&!s.facts.city&&!s.declined.includes('city'))parsed.changes.city=options.signal.city
  if(wait==='city'&&(/你来选|随便|跳过|不说|不想告诉|不提供/.test(t)||wipe.test(t)))parsed.changes.city=null
  const current=parsed.changes.city||currentFacts(s,profile).city
  const matched=[]
@@ -267,7 +269,7 @@ export function localTurn(s,raw,options={}){
   parsed.changes.exclude=[...new Set([...(s.facts.exclude||[]),...matched.map(p=>p.id)])]
   matched.length=0
  }
- if(options.signal?.tags?.length&&!parsed.changes.tags&&!s.declined.includes('tags'))parsed.changes.tags=options.signal.tags
+ if(options.signal?.tags?.length&&!s.declined.includes('tags')&&!less.test(t)&&!wantsPhoto&&!navigating&&!rating&&!detailQuery)parsed.changes.tags=[...new Set([...(parsed.changes.tags||s.facts.tags||[]),...options.signal.tags.filter(k=>labels[k])])].slice(0,20)
  const oldFocus=here(s.focus)
  if(parsed.changes.city===s.facts.city)delete parsed.changes.city
  editFields(s,parsed.changes)
@@ -295,6 +297,17 @@ export function localTurn(s,raw,options={}){
   }
  }
  if(rating&&focus)return finish({kind:'evidence',reply:focus.surrounding?'这里只能查到周边地点的资料，不能拿来给这段河岸打分。':focus.scores?.scores?.length?'这是不同平台在采集时的评分。样本量和统计范围不同，建议分开看。':'还没有这处地点可核实的独立评分。我把已有的资料列在下面。',ids:[focus.id]})
+ if(focus&&detailQuery&&!explicit&&!wantsPhoto&&!/推荐|换一批|再来|其他|附近有什么/.test(t)){
+  const p=focus
+  let reply=p.detail+' '+p.risk
+  if(/安静|拥挤|人[多少]|人流/.test(t))reply=(p.tags.includes('quiet')?'按已有资料，这里适合找个角落安静一会儿。':'我不确定这里能不能满足你对安静的期待。')+p.risk+' 目前没有实时客流。'
+  else if(/开[门放]|营业|闭馆|几点|预约/.test(t))reply='我还没有拿到当日开放和预约的可靠回执。'+p.risk+' 可以展开资料来源，出发前以场馆最新通知为准。'
+  else if(/多少钱|门票|要钱|收费|免费|票价/.test(t))reply=(p.budget==null?'暂无费用信息。':p.budget?'建议先预留 '+p.budget+' 元，实际票价仍需核对。':'本地方案未预留门票费用，额外项目可能收费。')+' 出发前请再核对当日安排。'
+  else if(/多久|停留|多长时间/.test(t))reply='按轻松的节奏，这一站可以先留 '+p.stay+' 分钟。'+p.detail
+  else if(/能坐|座位|有座|坐[一坐会]/.test(t))reply=(p.tags.includes('sit')?'这里有适合歇脚的区域，但无法确认此刻是否有空位。':'还没有可靠资料说明这里有座位。')+p.risk
+  else if(/厕所|卫生间|无障碍|可以带/.test(t))reply='这个细节目前没有可核实的答案，可以查阅最新公告或请当地文旅助手确认。'
+  return finish({kind:'details',reply,ids:[p.id],choices:['只看这里的照片','怎么去','围绕这里排半天']})
+ }
  const repeat=/换一批|换一个|再推荐|其他|别的|换几个|换一组/.test(t)
  const nearbyOnly=nearby&&focus&&!matched.length
  const suitable=rankPlaces(withCity,nearbyOnly?focus:null,repeat?s.lastIds:nearbyOnly?[focus.id]:[])

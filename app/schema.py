@@ -31,8 +31,18 @@ class PublicDay(Strict):
     stops: list[Stop] = Field(min_length=1, max_length=8)
 
 
+class Ride(Strict):
+    from_id: PlaceID
+    to_id: PlaceID
+    mode: Literal["walking", "driving", "transit"]
+    minutes: int = Field(ge=1, le=1440)
+    dist: float = Field(ge=0, le=3000)
+    at: int = Field(ge=0)
+
+
 class Day(PublicDay):
     transfer: bool = False
+    rides: list[Ride] = Field(default_factory=list, max_length=7)
 
 
 class PublicPlan(Strict):

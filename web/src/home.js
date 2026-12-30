@@ -55,7 +55,7 @@ Object.assign(actions,{
  hero:({step,index})=>{st.hero=index!=null?Number(index):(st.hero+Number(step)+heroes.length)%heroes.length;paint()},
  fresh:()=>{st.fresh=((st.fresh||0)+1)%3;paint()},
  theme:({index})=>{
-  Object.assign(st.filter,{city:'',q:'',tag:'',time:'',radius:'',theme:Number(index),map:false,limit:12})
+  Object.assign(st.filter,{city:'',q:'',tag:'',time:'',radius:'',theme:Number(index),map:false,limit:12,liveOnly:null,issue:'',searchID:''})
   navigate('explore',{reset:true})
  },
  tourmore:()=>{st.mine='featured';navigate('mine',{reset:true})},
@@ -66,7 +66,7 @@ Object.assign(actions,{
   const {target,selectCity}=top()
   if(selectCity){close();selectCity(city);return}
   if(target==='home')st.picks.city=city
-  else{Object.assign(st.filter,{city,theme:null,q:'',limit:12});st.active='';st.devicePos=null}
+  else{Object.assign(st.filter,{city,theme:null,q:'',limit:12,liveOnly:null,searchID:'',issue:''});st.active='';st.devicePos=null}
   close(1,true)
  },
  choosepeople:({value})=>{st.picks.company=value;close(1,true)},

@@ -1,7 +1,13 @@
 import {st,views,initState,api,paint,toast,packed,startEvents,fromURL} from './runtime.js'
 import './home.js'
+import './places.js'
+import './chat.js'
+import './personal.js'
 import './base.css'
 import './home.css'
+import './places.css'
+import './chat.css'
+import './personal.css'
 
 async function launch(){
  startEvents()

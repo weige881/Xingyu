@@ -407,6 +407,7 @@ async def map_proxy(path: str, request: Request):
     # 仅允许地图画布的基础资源，搜索/路线由单独的服务端接口提供。
     if path not in {
         "v4/map/styles",
+        "v3/log/init",
         "v3/assistant/coordinate/convert",
         "v3/config/district",
         "v4/blank",

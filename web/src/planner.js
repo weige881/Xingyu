@@ -71,6 +71,8 @@ export function score(p,f={},near){
  if(tags.includes('quiet')&&p.tags.includes('busy'))rank-=8
  if(f.pace==='慢慢来'&&p.tags.includes('stairs'))rank-=8
  if(f.rain&&!p.tags.includes('indoor'))rank-=10
+ if(f.date&&p.tags.includes('mon')&&new Date(f.date+'T12:00:00+08:00').getUTCDay()===1)rank-=30
+ if(f.half==='晚上'&&p.window&&p.window[1]<1140)rank-=20
  rank+=p.photo?1:0
  if(d!==null)rank-=Math.min(d/1.1,18)
  if(near?.xy&&near.live===p.live)rank-=Math.min(18,km(p.xy,near.xy)*2.5)
@@ -95,7 +97,7 @@ export function makePlan(f={},selected=[],options={}){
  const isSlow=f.pace==='慢慢来'||['父母','长辈','亲子'].includes(f.company)
  for(let i=0;i<total;i++){
   const city=cs[Math.floor(i*cs.length/total)], arrive=i>0&&days.at(-1).city!==city
-  const prefs={...f,city,origin:i===0?f.origin:''}
+  const prefs={...f,city,date:f.date?dateAdd(f.date,i):'',origin:i===0?f.origin:''}
   const places=rankPlaces(prefs,null,used)
   const queued=locations.filter(p=>p.city===city&&!used.includes(p.id))
   const desired=options.fixed?queued.length:Math.max(queued.length,f.half||arrive?2:isSlow?(f.days?4:3):f.days?(f.pace==='多逛逛'?6:5):3)
@@ -117,6 +119,20 @@ export function makePlan(f={},selected=[],options={}){
  if(issues.length)return {error:`${issues[0]}符合这些条件的已核验地点暂时不足，无法排满 ${total} 天。可减少天数、放宽限制，或联网补充地点。`}
  if(locations.some(p=>!used.includes(p.id)))return {error:'指定地点与天数、预算或排除条件冲突，暂时没有改动路线。可减少指定站点或增加天数。'}
  const plan={title:cs.join(' · ')+' · '+(f.half&&total===1?f.half==='半天'?'半日':f.half:total+' 日')+(isSlow?'慢游':'漫游'),date:f.date||'',days,version:0,move:f.move||'mixed',budget:f.budget??null,origin:f.origin||'',company:f.company||'',pace:f.pace||'自在',notes:[],manual:false}
+ if(f.half&&total===1&&days[0].stops.length>2)plan.notes.push('半日里安排了多处指定地点，请检查总时长。')
+ if(f.extra)plan.notes.push('本次还希望'+String(f.extra).slice(0,150)+'，未核实的条件请再确认。')
+ for(const [i,d] of plan.days.entries()){
+  const first=here(d.stops[0].id)
+  if(f.start==null&&first?.window&&d.start<first.window[0])d.start=first.window[0]
+  if(options.fixed)continue
+  const maxDuration=f.half?(f.half==='晚上'?230:260):isSlow?415:505
+  for(let j=d.stops.length-1;j>0;j--){
+   const rows=schedule(plan).days[i].rows
+   const row=rows[j]
+   if(!row||selected.includes(row.id))continue
+   if(row.warn.length||row.end-d.start>maxDuration)d.stops.splice(j,1)
+  }
+ }
  if(!f.date)plan.notes.push('未指定日期，按相对天数规划。')
  if(f.start==null)plan.notes.push('首站时间可在行程中修改。')
  if(cs.length>1)plan.notes.push('跨城当日只预留接驳时间，不代表真实车次、票价或已经到达。')
@@ -131,11 +147,12 @@ export function schedule(plan){
    const p=here(id)
    if(!p)throw Error('地点不存在，请重新打开原路线')
    const choices=prev?legOptions(prev,p):[]
-   const leg=choices.find(x=>x.mode===plan.move)||(plan.move==='mixed'&&choices.find(x=>x.mode==='walking'&&x.dist<=1.1))||choices.find(x=>x.mode==='transit')
+   const receipt=prev&&d.rides?.find(x=>x.from_id===prev.id&&x.to_id===p.id)
+   const leg=receipt?{...receipt,label:'高德 · '+transportNames[receipt.mode],live:true}:choices.find(x=>x.mode===plan.move)||(plan.move==='mixed'&&choices.find(x=>x.mode==='walking'&&x.dist<=1.1))||choices.find(x=>x.mode==='transit')
    let rest=0,warn=[]
    if(k>0){
     if(!leg)warn.push('接驳未核实，暂留 30 分钟')
-    if(plan.move==='walking'&&leg?.mode!=='walking')warn.push('步行路段较远，按交通接驳预留')
+    if(!receipt&&plan.move==='walking'&&leg?.mode!=='walking')warn.push('步行路段较远，按交通接驳预留')
     next+=leg?.minutes||30
     distance+=leg?.dist||0
     if(!lunch&&d.start<720&&next+minutes>750&&next<900){rest=60;lunch=true}
@@ -154,6 +171,7 @@ export function schedule(plan){
   })
   days.push({...d,rows,end:next,duration:next-d.start,label:dayLabel(plan.date,i)})
  })
+ budget=Math.round(budget*100)/100
  if(plan.budget!=null&&budget>plan.budget)conflicts.push('地点预算预留合计超过你的预算。可替换或删除收费地点。')
  return {days,budget,unknown,distance:+distance.toFixed(1),conflicts:[...new Set(conflicts)],count:days.reduce((n,d)=>n+d.rows.length,0)}
 }
@@ -165,17 +183,39 @@ export function suggest(plan,action,values={},prefs={}){
  if(['duration','remove','reorder'].includes(action)&&(!Number.isInteger(index)||!d.stops[index]))return {error:'当天没有这一站，原行程已保留。'}
  const used=next.days.flatMap(a=>a.stops.map(x=>x.id))
  if(action==='rain'){
-  let n=0
-  next.days.forEach(a=>{a.stops=a.stops.map(s=>{
-   const p=here(s.id);if(p?.tags.includes('indoor'))return s
-   const q=rankPlaces({...prefs,city:a.city,rain:true},p,used).find(p=>p.tags.includes('indoor'))
-   if(!q)return s
-   used.push(q.id);n++
-   return {id:q.id,minutes:q.stay}
-  })})
+  let n=0,removed=0
+  for(const [i,a]of next.days.entries()){
+   const before=a.stops
+   const revised=[]
+   const pref={...prefs,city:a.city,rain:true,date:plan.date?dateAdd(plan.date,i):'',origin:i===0?plan.origin:''}
+   for(const current of before){
+    const p=here(current.id)
+    const near=here(revised.at(-1)?.id)||p
+    const previousIndoor=p.tags.includes('indoor')
+    if(previousIndoor){revised.push(current);continue}
+    const options=rankPlaces(pref,near,used).filter(candidate=>candidate.tags.includes('indoor'))
+    let added=false
+    for(const q of options){
+     const possible=[...revised,{id:q.id,minutes:q.stay}]
+     const start=!revised.length&&q.window?Math.max(a.start,q.window[0]):a.start
+     const trial={...next,date:pref.date,days:[{...a,start,stops:possible,rides:[]}]}
+     const candidate=schedule(trial).days[0]
+     if(candidate.rows.at(-1).warn.length||candidate.duration>430||possible.length>3)continue
+     if(revised.length&&candidate.duration>Math.max(190,schedule(plan).days[i].duration+45))continue
+     used.push(q.id);a.start=start;revised.push(possible.at(-1));n++;added=true
+     break
+    }
+    if(!added)removed++
+   }
+   if(revised.length){
+    a.stops=revised
+    if(a.stops.length!==before.length)n++
+   }else return {error:a.city+'在这个时段没有足够的合适室内去处。可以提前出发或改天，原行程已保留。'}
+  }
+  if(removed)next.notes.push('为避免雨中反复换乘和错过开放时段，减少了 '+removed+' 处停留。')
   if(!n)return {error:'目前没有更多已核验的室内替代点，原计划已保留。'}
   next.title=next.title.replace(' · 雨天','')+' · 雨天'
-  next.notes=[...new Set([...next.notes,'假设降雨，只替换有室内备选的站点。出行前核对开放及场次。'])]
+  next.notes=[...new Set([...next.notes,'假设降雨，优先保留室内活动。出行前核对开放及场次。'])]
  }else if(action==='afternoon'){
   const rows=schedule(plan).days[day].rows
   d.stops=d.stops.filter((_,i)=>rows[i].start<720)
@@ -196,6 +236,10 @@ export function suggest(plan,action,values={},prefs={}){
   const value=Number(values.minutes)
   if(!Number.isInteger(value)||value<10||value>480)return {error:'停留时间请填 10 至 480 分钟。'}
   d.stops[index].minutes=value
+ }else if(action==='ride'){
+  const from=d.stops[index-1],to=d.stops[index],r=values.ride
+  if(!from||!to||from.id!==r?.from_id||to.id!==r.to_id||!Number.isInteger(r.minutes)||r.minutes<=0)return {error:'接驳路段已变动，请重新查一下。'}
+  d.rides=[...(d.rides||[]).filter(x=>x.to_id!==to.id),r]
  }else if(action==='origin'){
   next.origin=String(values.origin||'').trim().slice(0,60)
   next.notes=next.notes.filter(x=>!x.startsWith('从首站开始计时'))
@@ -214,6 +258,9 @@ export function suggest(plan,action,values={},prefs={}){
   if(!next.date)next.notes.push('未指定日期，按相对天数规划。')
  }
  else return {error:'暂时无法完成这项操作。'}
+ for(const a of next.days)if(a.rides){
+  a.rides=['date','start','transport'].includes(action)?[]:a.rides.filter(r=>a.stops.some((p,i)=>i>0&&a.stops[i-1].id===r.from_id&&p.id===r.to_id))
+ }
  return {plan:next}
 }
 export function diffPlans(a,b){
